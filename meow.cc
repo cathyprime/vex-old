@@ -6,7 +6,7 @@ using namespace meow;
 namespace f = meow::dir_filters;
 
 constexpr String_View artifactory = "build";
-constexpr String_View editor_name = "editor";
+constexpr String_View editor_name = "vex";
 constexpr String_View standard    = "-std=c++23";
 
 enum class build_type {
