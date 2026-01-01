@@ -1,0 +1,2 @@
+assets/Iosevka-Regular.ttc filter=lfs diff=lfs merge=lfs -text
+*.ttc !text !filter !merge !diff

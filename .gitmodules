@@ -1,0 +1,6 @@
+[submodule "vendor/meow"]
+	path = vendor/meow
+	url = https://codeberg.org/cathy64_t/meow
+[submodule "vendor/SDL"]
+	path = vendor/SDL
+	url = https://github.com/libsdl-org/SDL
