@@ -2,13 +2,13 @@
 #include "vendor/meow/meow.hh"
 
 using namespace meow;
-
 namespace f = meow::dir_filters;
 
 constexpr String_View editor_name = "vex";
-constexpr String_View standard    = "-std=c++23";
-
+constexpr String_View sdl_path    = "vendor/SDL";
 String_View artifactory = "build";
+
+String_View sdl_source_include = path::concat(sdl_path, "include");
 
 enum class build_type {
     Debug,
@@ -20,7 +20,7 @@ build_type bt = build_type::Invalid;
 
 Command &append_flags(Command &cmd, build_type bt)
 {
-    cmd.push(standard);
+    cmd.push("-std=c++23");
 
     switch (bt) {
         case build_type::Debug:
@@ -41,25 +41,16 @@ Command &append_flags(Command &cmd, build_type bt)
 build_type to_type(const char *str)
 {
     if (!str) return build_type::Debug;
-
-    if (temp::strcmp(str, "debug") == 0)
-        return build_type::Debug;
-
-    if (temp::strcmp(str, "release") == 0)
-        return build_type::Release;
-
+    if (temp::strcmp(str, "debug") == 0)   return build_type::Debug;
+    if (temp::strcmp(str, "release") == 0) return build_type::Release;
     return build_type::Invalid;
 }
 
 const char *to_str(build_type bt)
 {
     switch (bt) {
-        case build_type::Release:
-            return "release";
-            break;
-        case build_type::Debug:
-            return "debug";
-            break;
+        case build_type::Release: return "release";
+        case build_type::Debug:   return "debug";
         case build_type::Invalid:
         default: return nullptr;
     }
@@ -70,13 +61,65 @@ String_View transform_name(String_View file)
     return path::concat(artifactory, file.replace_first(".cc", ".o"));
 }
 
+String_View artifactory_dir(build_type bt)
+{
+    return path::concat("build", to_str(bt));
+}
+
+String_View sdl_build_dir(build_type bt)
+{
+    return path::concat(artifactory_dir(bt), "SDL");
+}
+
+String_View sdl_lib(build_type bt)
+{
+    return path::concat(sdl_build_dir(bt), "libSDL3.a");
+}
+
+String_View sdl_include = sdl_source_include;
+
+void build_sdl(build_type bt)
+{
+    auto dir = sdl_build_dir(bt);
+    auto lib = sdl_lib(bt);
+
+    if (fs::exists(lib)) return;
+
+    fs::mkdir(dir);
+
+    Command cmake{};
+    cmake.push_many(
+        "cmake",
+        "-DBUILD_SHARED_LIBS=OFF",
+        "-DSDL_BUILD_TESTS=OFF",
+        "-DSDL_BUILD_EXAMPLES=OFF",
+        "-DSDL_TEST=OFF",
+        "-DSDL_EXAMPLES=OFF",
+        "-DSDL_INSTALL_DOCS=ON",
+        "-B", dir,
+        sdl_path
+    );
+
+    if (bt == build_type::Release)
+        cmake.push("-DCMAKE_BUILD_TYPE=Release");
+    else if (bt == build_type::Debug)
+        cmake.push("-DCMAKE_BUILD_TYPE=Debug");
+    else
+        cmake.push("-DCMAKE_BUILD_TYPE=RelWithDebInfo");
+
+    Command make{};
+    make.push_many("make", "-j");
+
+    utils::non_zero_quit(start_process(cmake, .cwd = ".").wait(), "failed to run cmake for SDL");
+    utils::non_zero_quit(start_process(make, .cwd = dir).wait(), "failed to run make for SDL");
+}
+
 int main(int argc, char **argv)
 {
     MEOW_REBUILD(argc, argv);
 
     if (argc == 0) bt = build_type::Debug;
-
-    if (argc >= 1) {
+    else {
         (void) shift(argv, argc);
         auto arg = shift(argv, argc);
         auto t = to_type(arg);
@@ -87,11 +130,14 @@ int main(int argc, char **argv)
         bt = t;
     }
 
-    artifactory = path::concat(artifactory, to_str(bt));
+    build_sdl(bt);
+
+    artifactory = artifactory_dir(bt);
+    if (!fs::exists(artifactory)) fs::mkdir(artifactory);
+
     auto executable = path::concat(artifactory, editor_name);
 
-    if (!fs::exists(artifactory))
-        fs::mkdir(artifactory);
+    if (!fs::exists(artifactory)) fs::mkdir(artifactory);
 
     Dynamic_Array<Proc> procs;
 
@@ -100,10 +146,10 @@ int main(int argc, char **argv)
         String_View file = entry.d_name;
         String_View out_file = transform_name(file);
 
-        auto cmd = Command::from_compiler()
-            .push("-c");
+        auto cmd = Command::from_compiler().push("-c");
 
         append_flags(cmd, bt)
+            .push(String_Builder{}.push("-I").push(sdl_include).to_sv())
             .push(file)
             .push_many("-o", out_file);
 
@@ -118,18 +164,24 @@ int main(int argc, char **argv)
     bool rebuild = false;
     auto cmd = Command::from_compiler();
     append_flags(cmd, bt);
+    cmd.push_many(
+        "-lm",
+        "-ldl",
+        "-lpthread",
+        "-lSDL3",
+        sdl_lib(bt)
+    );
 
     for (auto &entry: Directory(artifactory) | f::ends_with(".o")) {
         String_View file = entry.d_name;
-
         cmd.push(path::concat(artifactory, file));
-        if (fs::tscmp(path::concat(artifactory, file), executable) > 0) rebuild = true;
+        if (fs::tscmp(path::concat(artifactory, file), executable) > 0)
+            rebuild = true;
     }
 
     cmd.push_many("-o", executable);
 
     if (!rebuild) return 0;
 
-    int status = start_process(cmd).wait();
-    utils::non_zero_quit(status, "failed to compile %.*s", SV_ARG(editor_name));
+    utils::non_zero_quit(start_process(cmd).wait(), "failed to link %.*s", SV_ARG(editor_name));
 }
