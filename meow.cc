@@ -16,6 +16,8 @@ enum class build_type {
     Invalid
 };
 
+build_type bt = build_type::Invalid;
+
 Command &append_flags(Command &cmd, build_type bt)
 {
     cmd.push(standard);
@@ -36,10 +38,15 @@ Command &append_flags(Command &cmd, build_type bt)
     return cmd;
 }
 
-build_type to_type(char *str)
+build_type to_type(const char *str)
 {
-    if (temp::strcmp(str, "debug")) return build_type::Debug;
-    if (temp::strcmp(str, "release")) return build_type::Release;
+    if (!str) return build_type::Debug;
+
+    if (temp::strcmp(str, "debug") == 0)
+        return build_type::Debug;
+
+    if (temp::strcmp(str, "release") == 0)
+        return build_type::Release;
 
     return build_type::Invalid;
 }
@@ -47,8 +54,12 @@ build_type to_type(char *str)
 const char *to_str(build_type bt)
 {
     switch (bt) {
-        case build_type::Release: return "release";
-        case build_type::Debug: return "debug";
+        case build_type::Release:
+            return "release";
+            break;
+        case build_type::Debug:
+            return "debug";
+            break;
         case build_type::Invalid:
         default: return nullptr;
     }
@@ -63,20 +74,21 @@ int main(int argc, char **argv)
 {
     MEOW_REBUILD(argc, argv);
 
-    build_type bt = build_type::Debug;
+    if (argc == 0) bt = build_type::Debug;
 
-    if (argc > 1) {
+    if (argc >= 1) {
         (void) shift(argv, argc);
-        auto t = to_type(shift(argv, argc));
+        auto arg = shift(argv, argc);
+        auto t = to_type(arg);
         if (t == build_type::Invalid) {
-            meow::log(meow::log_level::error, "Invalid built type");
+            meow::log(meow::log_level::error, "Invalid build type");
             return 1;
         }
         bt = t;
     }
 
-    auto executable = path::concat(artifactory, editor_name);
     artifactory = path::concat(artifactory, to_str(bt));
+    auto executable = path::concat(artifactory, editor_name);
 
     if (!fs::exists(artifactory))
         fs::mkdir(artifactory);
@@ -110,14 +122,14 @@ int main(int argc, char **argv)
     for (auto &entry: Directory(artifactory) | f::ends_with(".o")) {
         String_View file = entry.d_name;
 
-        cmd.push(file);
+        cmd.push(path::concat(artifactory, file));
         if (fs::tscmp(path::concat(artifactory, file), executable) > 0) rebuild = true;
     }
 
-    cmd.push_many("-o", editor_name);
+    cmd.push_many("-o", executable);
 
     if (!rebuild) return 0;
 
-    int status = start_process(cmd, .cwd = artifactory).wait();
+    int status = start_process(cmd).wait();
     utils::non_zero_quit(status, "failed to compile %.*s", SV_ARG(editor_name));
 }
