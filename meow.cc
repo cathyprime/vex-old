@@ -5,13 +5,15 @@ using namespace meow;
 
 namespace f = meow::dir_filters;
 
-constexpr String_View artifactory = "build";
 constexpr String_View editor_name = "vex";
 constexpr String_View standard    = "-std=c++23";
 
+String_View artifactory = "build";
+
 enum class build_type {
     Debug,
-    Release
+    Release,
+    Invalid
 };
 
 Command &append_flags(Command &cmd, build_type bt)
@@ -24,13 +26,32 @@ Command &append_flags(Command &cmd, build_type bt)
             break;
 
         case build_type::Release:
-            cmd.push_many("-s", "-Oz", "-strip", "-march=native", "-DNDEBUG");
+            cmd.push_many("-Oz", "-march=native", "-DNDEBUG");
             break;
 
+        case build_type::Invalid:
         default: mreowssert(false, "unknown build type"); break;
     }
 
     return cmd;
+}
+
+build_type to_type(char *str)
+{
+    if (temp::strcmp(str, "debug")) return build_type::Debug;
+    if (temp::strcmp(str, "release")) return build_type::Release;
+
+    return build_type::Invalid;
+}
+
+const char *to_str(build_type bt)
+{
+    switch (bt) {
+        case build_type::Release: return "release";
+        case build_type::Debug: return "debug";
+        case build_type::Invalid:
+        default: return nullptr;
+    }
 }
 
 String_View transform_name(String_View file)
@@ -44,13 +65,21 @@ int main(int argc, char **argv)
 
     build_type bt = build_type::Debug;
 
+    if (argc > 1) {
+        (void) shift(argv, argc);
+        auto t = to_type(shift(argv, argc));
+        if (t == build_type::Invalid) {
+            meow::log(meow::log_level::error, "Invalid built type");
+            return 1;
+        }
+        bt = t;
+    }
+
     auto executable = path::concat(artifactory, editor_name);
+    artifactory = path::concat(artifactory, to_str(bt));
 
     if (!fs::exists(artifactory))
         fs::mkdir(artifactory);
-
-    if (!fs::exists(editor_name))
-        fs::symlink(executable, editor_name);
 
     Dynamic_Array<Proc> procs;
 
@@ -86,6 +115,8 @@ int main(int argc, char **argv)
     }
 
     cmd.push_many("-o", editor_name);
+
+    if (!rebuild) return 0;
 
     int status = start_process(cmd, .cwd = artifactory).wait();
     utils::non_zero_quit(status, "failed to compile %.*s", SV_ARG(editor_name));
