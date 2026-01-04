@@ -6,6 +6,8 @@
 #include <SDL3/SDL_video.h>
 #include <SDL3/SDL_render.h>
 #include <SDL3/SDL_events.h>
+#include <SDL3/SDL_keyboard.h>
+#include <SDL3_ttf/SDL_ttf.h>
 
 #include "sdl_wrappers.hh"
 #include "modes.hh"
@@ -24,15 +26,17 @@ int main()
 {
     check_sdl(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS));
 
-    Mode editor_mode;
 
     Window window{
         "vex",
-        1920,
-        1080,
-        SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED,
+        800,
+        600,
+        SDL_WINDOW_RESIZABLE,
     };
+
     Renderer renderer(window);
+    Mode editor_mode;
+    editor_mode.window = &window;
 
     bool quit = false;
     bool needs_redraw = false;
@@ -55,6 +59,7 @@ int main()
 
             case SDL_EVENT_TEXT_INPUT:
                 needs_redraw = true;
+                SDL_Log("TEXT_INPUT: %s\n", event.text.text);
                 break;
 
             case SDL_EVENT_WINDOW_EXPOSED:

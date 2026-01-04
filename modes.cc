@@ -9,9 +9,8 @@ void Mode::keypressed(const SDL_KeyboardEvent *ke)
             SDL_Log("Normal");
             if (ke->key == SDLK_I) {
                 SDL_Log("I pressed!");
+                if (window) SDL_StartTextInput(window->window);
                 current_mode = mode_e::Insert;
-            } else {
-                SDL_Log("unknown key");
             }
         } break;
 
@@ -19,9 +18,8 @@ void Mode::keypressed(const SDL_KeyboardEvent *ke)
             SDL_Log("Insert");
             if (ke->key == SDLK_ESCAPE) {
                 SDL_Log("Escape pressed!");
+                if (window) SDL_StopTextInput(window->window);
                 current_mode = mode_e::Normal;
-            } else {
-                SDL_Log("unknown key");
             }
         } break;
     }
