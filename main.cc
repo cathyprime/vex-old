@@ -1,10 +1,14 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_log.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_video.h>
 #include <SDL3/SDL_render.h>
 #include <SDL3/SDL_events.h>
+
 #include "sdl_wrappers.hh"
+#include "modes.hh"
 
 template<typename T>
 T check_sdl(T arg)
@@ -19,6 +23,8 @@ T check_sdl(T arg)
 int main()
 {
     check_sdl(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS));
+
+    Mode editor_mode;
 
     Window window{
         "vex",
@@ -35,6 +41,14 @@ int main()
             switch (event.type) {
                 case SDL_EVENT_QUIT:
                     quit = true;
+                    break;
+
+                case SDL_EVENT_KEY_DOWN: {
+                    SDL_KeyboardEvent *ke = &event.key;
+                    editor_mode.keypressed(ke);
+                } break;
+
+                case SDL_EVENT_TEXT_INPUT:
                     break;
             }
         }
