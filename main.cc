@@ -32,12 +32,12 @@ int main()
         1080,
         SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED,
     };
-    Renderer renderer(window);
+    Renderer renderer(window, "software");
 
     bool quit = false;
     while (!quit) {
         SDL_Event event = {};
-        while (SDL_PollEvent(&event)) {
+        if (SDL_WaitEvent(&event)) {
             switch (event.type) {
                 case SDL_EVENT_QUIT:
                     quit = true;
