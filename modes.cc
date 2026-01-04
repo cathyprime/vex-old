@@ -2,7 +2,9 @@
 
 #include "modes.hh"
 
-void Mode::keypressed(const SDL_KeyboardEvent *ke)
+void Mode::keypressed(const SDL_KeyboardEvent *ke,
+                      size_t &idx,
+                      char *buffer)
 {
     switch (current_mode) {
         case mode_e::Normal: {
@@ -20,6 +22,14 @@ void Mode::keypressed(const SDL_KeyboardEvent *ke)
                 SDL_Log("Escape pressed!");
                 if (window) SDL_StopTextInput(window->window);
                 current_mode = mode_e::Normal;
+            }
+
+            if (ke->key == SDLK_BACKSPACE) {
+                if (idx == 1) {
+                    buffer[--idx] = ' ';
+                    return;
+                }
+                buffer[--idx] = '\0';
             }
         } break;
     }

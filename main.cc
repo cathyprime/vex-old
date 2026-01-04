@@ -26,6 +26,7 @@ T check_sdl(T arg)
 int main()
 {
     char buffer[1024] = "bogus amogus";
+    size_t buffer_idx = strlen(buffer);
 
     check_sdl(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS));
     check_sdl(TTF_Init());
@@ -58,14 +59,17 @@ int main()
 
             case SDL_EVENT_KEY_DOWN: {
                 SDL_KeyboardEvent *ke = &event.key;
-                editor_mode.keypressed(ke);
+                editor_mode.keypressed(ke, buffer_idx, buffer);
                 needs_redraw = true;
             } break;
 
-            case SDL_EVENT_TEXT_INPUT:
+            case SDL_EVENT_TEXT_INPUT: {
                 needs_redraw = true;
                 SDL_Log("TEXT_INPUT: %s\n", event.text.text);
-                break;
+                size_t len = strlen(event.text.text);
+                strcpy(&buffer[buffer_idx], event.text.text);
+                buffer_idx += len;
+            } break;
 
             case SDL_EVENT_WINDOW_EXPOSED:
             case SDL_EVENT_WINDOW_RESIZED:
@@ -85,9 +89,13 @@ int main()
             SDL_Texture *text_texture = SDL_CreateTextureFromSurface(renderer, text_surface);
             SDL_DestroySurface(text_surface);
 
-            SDL_FRect dstrect = {10, 0, static_cast<float>(10 * strlen(buffer)), 25};
+            SDL_FRect dstrect = { 10, 0, static_cast<float>(10 * strlen(buffer)), 25 };
+            SDL_FRect cursor  = { 10 + static_cast<float>(10 * strlen(buffer)), 0, 10, 25 };
             SDL_RenderTexture(renderer, text_texture, NULL, &dstrect);
+            SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+            SDL_RenderFillRect(renderer, &cursor);
             SDL_RenderPresent(renderer);
+            needs_redraw = false;
         }
     }
 
