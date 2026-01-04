@@ -114,6 +114,44 @@ void build_sdl(build_type bt)
     utils::non_zero_quit(start_process(make, .cwd = dir).wait(), "failed to run make for SDL");
 }
 
+bool needs_rebuild(meow::String_View file, build_type bt)
+{
+    using namespace meow;
+
+    defer_mem_restore(tmp_buffer);
+
+    auto buf = tmp_buffer.make_buf(1 << 10);
+
+    Command cmd = Command::from_compiler();
+    append_flags(cmd, bt);
+    cmd.push_many("-MM", file);
+
+    Proc proc = start_process(cmd, .buffer = &buf, .silent = true);
+    utils::non_zero_quit(proc.wait(), "failed to scan deps for %.*s", SV_ARG(file));
+
+    auto deps_line = String_View { buf.data }.trim();
+
+    String_View o_file = deps_line.chop(':').trim();
+
+    String_View quantified_o = path::concat(artifactory_dir(bt), o_file);
+
+    if (!fs::exists(quantified_o))
+        return true;
+
+    while (deps_line.len > 0)
+    {
+        String_View dep = deps_line.chop(' ').trim();
+
+        if (dep.len == 0) continue;
+
+        if (!fs::exists(dep) || fs::tscmp(dep, quantified_o) > 0) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 int main(int argc, char **argv)
 {
     MEOW_REBUILD(argc, argv);
@@ -153,7 +191,7 @@ int main(int argc, char **argv)
             .push(file)
             .push_many("-o", out_file);
 
-        if (fs::tscmp(file, out_file) > 0) {
+        if (needs_rebuild(file, bt)) {
             procs.push(start_process(cmd));
         }
     }
