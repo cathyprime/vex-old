@@ -32,30 +32,45 @@ int main()
         1080,
         SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED,
     };
-    Renderer renderer(window, "software");
+    Renderer renderer(window);
 
     bool quit = false;
+    bool needs_redraw = false;
+
     while (!quit) {
         SDL_Event event = {};
-        if (SDL_WaitEvent(&event)) {
-            switch (event.type) {
-                case SDL_EVENT_QUIT:
-                    quit = true;
-                    break;
 
-                case SDL_EVENT_KEY_DOWN: {
-                    SDL_KeyboardEvent *ke = &event.key;
-                    editor_mode.keypressed(ke);
-                } break;
+        check_sdl(SDL_WaitEvent(&event));
 
-                case SDL_EVENT_TEXT_INPUT:
-                    break;
-            }
+        switch (event.type) {
+            case SDL_EVENT_QUIT:
+                quit = true;
+                break;
+
+            case SDL_EVENT_KEY_DOWN: {
+                SDL_KeyboardEvent *ke = &event.key;
+                editor_mode.keypressed(ke);
+                needs_redraw = true;
+            } break;
+
+            case SDL_EVENT_TEXT_INPUT:
+                needs_redraw = true;
+                break;
+
+            case SDL_EVENT_WINDOW_EXPOSED:
+            case SDL_EVENT_WINDOW_RESIZED:
+            case SDL_EVENT_WINDOW_SHOWN:
+            case SDL_EVENT_WINDOW_MOVED:
+            case SDL_EVENT_WINDOW_RESTORED:
+                needs_redraw = true;
+                break;
         }
 
-        SDL_SetRenderDrawColor(renderer, 0xff, 0xff, 0xff, 255);
-        SDL_RenderClear(renderer);
-        SDL_RenderPresent(renderer);
+        if (needs_redraw) {
+            SDL_SetRenderDrawColor(renderer, 0xff, 0xff, 0xff, 255);
+            SDL_RenderClear(renderer);
+            SDL_RenderPresent(renderer);
+        }
     }
 
     SDL_Quit();
