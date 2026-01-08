@@ -12,7 +12,7 @@ struct Mode {
     mode_e current_mode{ mode_e::Normal };
     Window *window{ nullptr };
 
-    void keypressed(const SDL_KeyboardEvent *ke,
+    bool keypressed(const SDL_KeyboardEvent *ke,
                     size_t &idx,
                     char *buffer);
 };
