@@ -47,6 +47,10 @@ Command &append_flags(Command &cmd, build_type bt)
 {
     cmd.push("-std=c++23");
 
+#ifdef _WIN32
+    cmd.push("-DWIN32_LEAN_AND_MEAN");
+#endif
+
     switch (bt) {
         case build_type::Debug:
             cmd.push_many("-Og", "-ggdb", "-Wall", "-Wextra", "-Wshadow", "-DDEBUG");
@@ -88,6 +92,15 @@ Proc build_library(build_type bt, Lib_Configs confs, SV... flags)
     cmake.push("cmake");
     (cmake.push(flags), ...);
     cmake.push_many("-B", confs.build_dir, confs.src_path);
+
+#ifdef _WIN32
+    cmake.push_many("-G", "Ninja");
+    cmake.push_many(
+        "-DCMAKE_SYSTEM_NAME=Windows",
+        "-DCMAKE_C_COMPILER=/ucrt64/bin/x86_64-w64-mingw32-gcc",
+        "-DCMAKE_CXX_COMPILER=/ucrt64/bin/x86_64-w64-mingw32-g++"
+    );
+#endif
 
     if (bt == build_type::Release)
         cmake.push("-DCMAKE_BUILD_TYPE=Release");
@@ -213,9 +226,11 @@ int main(int argc, char **argv)
     bool rebuild = false;
     auto cmd = Command::from_compiler();
     append_flags(cmd, bt).push_many(
+#ifndef _WIN32
         "-lm",
         "-ldl",
         "-lpthread",
+#endif
         "-lSDL3",
         "-lSDL3_ttf",
         sdl_lib,
