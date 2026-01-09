@@ -204,7 +204,7 @@ int main(int argc, char **argv)
     Dynamic_Array<Proc> procs;
 
     auto filter = !f::starts_with("meow") && f::ends_with(".cc");
-    for (auto &entry: Directory(".") | filter) {
+    for (auto &entry: Directory("src") | filter) {
         String_View file = entry.d_name;
         String_View out_file = transform_name(file);
         auto cmd = Command::from_compiler().push("-c");
@@ -212,7 +212,7 @@ int main(int argc, char **argv)
         append_flags(cmd, bt)
             .push(temp::sprintf("-I%.*s", SV_ARG(sdl_include)))
             .push(temp::sprintf("-I%.*s", SV_ARG(sdl_ttf_include)))
-            .push(file)
+            .push(path::concat("src", file))
             .push_many("-o", out_file);
 
         if (needs_rebuild(file, bt)) {

@@ -20,7 +20,7 @@ set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
 add_subdirectory(vendor/SDL)
 add_subdirectory(vendor/SDL_ttf)
 
-file(GLOB ALL_SOURCES CONFIGURE_DEPENDS "*.cc")
+file(GLOB ALL_SOURCES CONFIGURE_DEPENDS "src/*.cc")
 
 set(SOURCES "")
 foreach(f IN LISTS ALL_SOURCES)

@@ -29,15 +29,6 @@ int main()
     char buffer[1024] = "bogus amogus";
     // size_t buffer_idx = strlen(buffer);
 
-    {
-        auto keycode = SDL_GetKeyFromName("ł");
-        SDL_Log("keycode: %#010x", keycode);
-        SDL_Log("name: `%s`", SDL_GetKeyName(keycode));
-        SDL_Keymod keymod = SDL_KMOD_MODE;
-        auto scancode = SDL_GetScancodeFromKey(keycode, &keymod);
-        SDL_Log("scancode: `%s`", SDL_GetScancodeName(scancode));
-    }
-
     check_sdl(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS));
     check_sdl(TTF_Init());
 
@@ -57,13 +48,11 @@ int main()
 
     TTF_Font *font = check_sdl(TTF_OpenFont("assets/Iosevka-Regular.ttc", 24));
 
-    // bool once = true;
     SDL_StartTextInput(window);
     while (!quit) {
         SDL_Event event = {};
 
         bool done = true;
-        bool skip_text = true;
         bool was_keypressed = false;
 
         Keycode code;
@@ -78,9 +67,7 @@ int main()
                 case SDL_EVENT_KEY_DOWN: {
                     was_keypressed = true;
                     SDL_KeyboardEvent *ke = &event.key;
-                    print(ke);
                     if (needs_textinput(ke)) {
-                        skip_text = false;
                         done = false;
                     } else {
                         code.ch.as_keycode = ke->key;
@@ -91,8 +78,6 @@ int main()
                 } break;
 
                 case SDL_EVENT_TEXT_INPUT: {
-                    if (skip_text) break;
-                    skip_text = true;
                     done = true;
                     strcpy(code.ch.as_string, event.text.text);
                     code.ch.is_keycode = false;
