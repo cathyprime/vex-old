@@ -5,3 +5,4 @@ compile `meow.cc` file any way you like and run it
 $ make meow
 $ ./meow
 ```
+or just use cmake if you prefer that :)

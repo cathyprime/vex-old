@@ -11,7 +11,11 @@
 #include <SDL3_ttf/SDL_ttf.h>
 
 #include "sdl_wrappers.hh"
-#include "modes.hh"
+#include "input.hh"
+
+char buffer[1024];
+size_t buffer_idx = 0;
+TTF_Font *font;
 
 template<typename T>
 T check_sdl(T arg)
@@ -25,8 +29,7 @@ T check_sdl(T arg)
 
 int main()
 {
-    char buffer[1024] = "bogus amogus";
-    size_t buffer_idx = strlen(buffer);
+    memset(buffer, 0, 1024);
 
     check_sdl(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS));
     check_sdl(TTF_Init());
@@ -39,36 +42,44 @@ int main()
     };
 
     Renderer renderer(window);
-    Mode editor_mode;
-    editor_mode.window = &window;
 
     bool quit = false;
-    bool needs_redraw = false;
+    bool needs_redraw = true;
 
-    TTF_Font *font = check_sdl(TTF_OpenFont("assets/Iosevka-Regular.ttc", 24));
+    font = check_sdl(TTF_OpenFont("assets/Iosevka-Regular.ttc", 24));
 
+    SDL_StartTextInput(window);
     while (!quit) {
         SDL_Event event = {};
 
-        check_sdl(SDL_WaitEvent(&event));
+        bool ignore_input = false;
+        Keycode code;
 
+        check_sdl(SDL_WaitEvent(&event));
         switch (event.type) {
             case SDL_EVENT_QUIT:
                 quit = true;
                 break;
 
             case SDL_EVENT_KEY_DOWN: {
-                SDL_KeyboardEvent *ke = &event.key;
-                editor_mode.keypressed(ke, buffer_idx, buffer);
+                ignore_input = false;
                 needs_redraw = true;
+                SDL_KeyboardEvent *ke = &event.key;
+                code.key = ke->key;
+                code.mod = ke->mod;
+                ignore_input = is_command(code);
+
+                if (ignore_input) code.print();
             } break;
 
             case SDL_EVENT_TEXT_INPUT: {
-                needs_redraw = true;
-                SDL_Log("TEXT_INPUT: %s\n", event.text.text);
-                size_t len = strlen(event.text.text);
+                if (ignore_input) {
+                    ignore_input = false;
+                    break;
+                }
                 strcpy(&buffer[buffer_idx], event.text.text);
-                buffer_idx += len;
+                buffer_idx += strlen(event.text.text);
+                needs_redraw = true;
             } break;
 
             case SDL_EVENT_WINDOW_EXPOSED:
@@ -85,16 +96,22 @@ int main()
             SDL_RenderClear(renderer);
 
             SDL_Color color = {0, 0, 0, 255};
-            SDL_Surface *text_surface = check_sdl(TTF_RenderText_Blended(font, buffer, strlen(buffer), color));
-            SDL_Texture *text_texture = SDL_CreateTextureFromSurface(renderer, text_surface);
-            SDL_DestroySurface(text_surface);
+            SDL_Surface *text_surface = TTF_RenderText_Blended(font, buffer, 0, color);
+            SDL_Texture *text_texture = nullptr;
+            if (text_surface)
+                text_texture = SDL_CreateTextureFromSurface(renderer, text_surface);
+
+            if (text_surface)
+                SDL_DestroySurface(text_surface);
 
             SDL_FRect dstrect = { 10, 0, static_cast<float>(10 * strlen(buffer)), 25 };
             SDL_FRect cursor  = { 10 + static_cast<float>(10 * strlen(buffer)), 0, 10, 25 };
+
             SDL_RenderTexture(renderer, text_texture, NULL, &dstrect);
             SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
             SDL_RenderFillRect(renderer, &cursor);
             SDL_RenderPresent(renderer);
+
             needs_redraw = false;
         }
     }
