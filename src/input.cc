@@ -1,85 +1,53 @@
 #include "input.hh"
 #include <SDL3/SDL_log.h>
 #include <SDL3/SDL_keycode.h>
-#include <assert.h>
+#include <stdio.h>
 
-bool needs_textinput(SDL_KeyboardEvent *ke)
+void Keycode::print() const
 {
-    return ke->mod & SDL_KMOD_MODE;
+    char buf[20];
+    int pos = 0;
+
+    if (mod & SDL_KMOD_CTRL)  pos += snprintf(buf + pos, sizeof(buf) - pos, "C-");
+    if (mod & SDL_KMOD_ALT)   pos += snprintf(buf + pos, sizeof(buf) - pos, "M-");
+    if (mod & SDL_KMOD_SHIFT) pos += snprintf(buf + pos, sizeof(buf) - pos, "S-");
+
+    if (key >= SDLK_A && key <= SDLK_Z) {
+        pos += snprintf(buf + pos, sizeof(buf) - pos, "%c", static_cast<char>(key));
+    } else if (key >= SDLK_0 && key <= SDLK_9) {
+        pos += snprintf(buf + pos, sizeof(buf) - pos, "%c", static_cast<char>(key));
+    } else {
+        switch (key) {
+            case SDLK_RETURN:      pos += snprintf(buf + pos, sizeof(buf) - pos, "RET"); break;
+            case SDLK_ESCAPE:      pos += snprintf(buf + pos, sizeof(buf) - pos, "ESC"); break;
+            case SDLK_BACKSPACE:   pos += snprintf(buf + pos, sizeof(buf) - pos, "BS"); break;
+            case SDLK_TAB:         pos += snprintf(buf + pos, sizeof(buf) - pos, "TAB"); break;
+            case SDLK_SPACE:       pos += snprintf(buf + pos, sizeof(buf) - pos, "SPC"); break;
+            case SDLK_UP:          pos += snprintf(buf + pos, sizeof(buf) - pos, "UP"); break;
+            case SDLK_DOWN:        pos += snprintf(buf + pos, sizeof(buf) - pos, "DOWN"); break;
+            case SDLK_LEFT:        pos += snprintf(buf + pos, sizeof(buf) - pos, "LEFT"); break;
+            case SDLK_RIGHT:       pos += snprintf(buf + pos, sizeof(buf) - pos, "RIGHT"); break;
+            default:               pos += snprintf(buf + pos, sizeof(buf) - pos, "UNK"); break;
+        }
+    }
+
+    SDL_Log("%s", buf);
 }
 
-void print(Keycode &kc)
+bool is_command(Keycode &kc)
 {
-    char buffer[20];
-    size_t idx = 0;
+    if (kc.mod & SDL_KMOD_CTRL) return true;
+    if (kc.mod & SDL_KMOD_ALT)  return true;
 
-    if (kc.mod & SDL_KMOD_CTRL) {
-        buffer[idx++] = 'C';
-        buffer[idx++] = '-';
+    switch (kc.key) {
+        case SDLK_RETURN:
+        case SDLK_ESCAPE:
+        case SDLK_BACKSPACE:
+        case SDLK_UP:
+        case SDLK_DOWN:
+        case SDLK_LEFT:
+        case SDLK_RIGHT: return true;
     }
 
-    if (kc.mod & SDL_KMOD_ALT) {
-        buffer[idx++] = 'M';
-        buffer[idx++] = '-';
-    }
-
-    if (kc.mod & SDL_KMOD_GUI) {
-        buffer[idx++] = 'S';
-        buffer[idx++] = '-';
-    }
-
-    if (kc.mod & SDL_KMOD_SHIFT) {
-        buffer[idx++] = 's';
-        buffer[idx++] = '-';
-    }
-
-    if (kc.ch.is_keycode) {
-        bool ok = SDLK_LCTRL > kc.ch.as_keycode && kc.ch.as_keycode < SDLK_RGUI;
-        if (!ok) return;
-    }
-
-    strcpy(&buffer[idx], kc.ch.as_string);
-    idx += strlen(kc.ch.as_string);
-    buffer[idx] = '\0';
-
-    SDL_Log("%s", buffer);
-}
-
-void print(SDL_KeyboardEvent *ke)
-{
-    char buffer[15];
-    size_t idx = 0;
-
-    if (ke->mod & SDL_KMOD_CTRL) {
-        buffer[idx++] = 'C';
-        buffer[idx++] = '-';
-    }
-
-    if (ke->mod & SDL_KMOD_ALT) {
-        buffer[idx++] = 'M';
-        buffer[idx++] = '-';
-    }
-
-    if (ke->mod & SDL_KMOD_GUI) {
-        buffer[idx++] = 'S';
-        buffer[idx++] = '-';
-    }
-
-    if (ke->mod & SDL_KMOD_SHIFT) {
-        buffer[idx++] = 's';
-        buffer[idx++] = '-';
-    }
-
-    if (ke->mod & SDL_KMOD_MODE) {
-        buffer[idx++] = 'G';
-        buffer[idx++] = '-';
-    }
-
-    bool ok = SDLK_LCTRL > ke->key && ke->key < SDLK_RGUI;
-    if (!ok) return;
-
-    buffer[idx++] = ke->key;
-    buffer[idx] = '\0';
-
-    SDL_Log("%s", buffer);
+    return false;
 }
