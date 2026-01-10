@@ -1,8 +1,9 @@
 # building the project
 
-compile `meow.cc` file any way you like and run it
+How to build the project:
 ```cmd
-$ make meow
-$ ./meow
+$ git lfs fetch --all
+$ git lfs checkout
+$ cmake --preset debug
+$ cmake --build -j --preset debug
 ```
-or just use cmake if you prefer that :)
