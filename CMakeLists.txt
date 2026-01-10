@@ -18,6 +18,7 @@ add_executable(vex ${SOURCES})
 target_include_directories(vex PRIVATE
     vendor/SDL/include
     vendor/SDL_ttf/include
+    vendor/cat_arena
 )
 
 set(DEBUG_FLAGS -Og -ggdb -Wall -Wextra -Wshadow)

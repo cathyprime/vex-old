@@ -7,3 +7,6 @@
 [submodule "vendor/SDL_ttf"]
 	path = vendor/SDL_ttf
 	url = https://github.com/libsdl-org/SDL_ttf
+[submodule "vendor/cat_arena"]
+	path = vendor/cat_arena
+	url = ssh://git@codeberg.org/cathy64_t/cat_arena.git
