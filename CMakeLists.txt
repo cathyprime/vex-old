@@ -11,11 +11,15 @@ set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
 add_subdirectory(vendor/SDL)
 add_subdirectory(vendor/SDL_ttf)
 
-file(GLOB SOURCES CONFIGURE_DEPENDS "src/*.cc")
+file(GLOB SOURCES CONFIGURE_DEPENDS
+    "src/*.cc"
+    "resources/*.c"
+)
 
 add_executable(vex ${SOURCES})
 
 target_include_directories(vex PRIVATE
+    resources
     vendor/SDL/include
     vendor/SDL_ttf/include
     vendor/cat_arena
