@@ -2,8 +2,7 @@
 
 How to build the project:
 ```cmd
-$ git lfs fetch --all
-$ git lfs checkout
+$ git submodule update --init --recursive
 $ cmake --preset debug
 $ cmake --build -j --preset debug
 ```
