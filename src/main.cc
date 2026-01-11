@@ -126,8 +126,6 @@ int main()
         bool ignore_input = false;
         Keycode code;
 
-        // check_sdl(SDL_WaitEvent(&event));
-
         if (SDL_WaitEventTimeout(&event, 16)) {
             switch (event.type) {
                 case SDL_EVENT_QUIT:
@@ -174,7 +172,10 @@ int main()
         if (needs_redraw) {
             SDL_Color color = {0, 0, 0, 255};
             SDL_Surface *text_surface = TTF_RenderText_Blended(font, buffer, 0, color);
-            text_texture = nullptr;
+            if (text_texture) {
+                SDL_DestroyTexture(text_texture);
+                text_texture = nullptr;
+            }
             if (text_surface) {
                 text_texture = SDL_CreateTextureFromSurface(renderer, text_surface);
                 SDL_DestroySurface(text_surface);
