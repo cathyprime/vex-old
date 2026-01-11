@@ -15,6 +15,24 @@ file(GLOB SOURCES CONFIGURE_DEPENDS "src/*.cc")
 
 add_executable(vex ${SOURCES})
 
+set(FONT_URL
+    "https://github.com/be5invis/Iosevka/releases/download/v34.0.0/PkgTTC-Iosevka-34.0.0.zip"
+)
+
+set(FONT_DOWNLOAD_PATH
+    "${CMAKE_BINARY_DIR}/assets/PkgTTC-Iosevka-34.0.0.zip"
+)
+
+file(DOWNLOAD
+    "${FONT_URL}"
+    "${FONT_DOWNLOAD_PATH}"
+    STATUS DOWNLOAD_STATUS
+    LOG DOWNLOAD_LOG
+    SHOW_PROGRESS
+)
+
+list(GET DOWNLOAD_STATUS 0 DOWNLOAD_CODE)
+
 target_include_directories(vex PRIVATE
     vendor/SDL/include
     vendor/SDL_ttf/include
