@@ -2,5 +2,8 @@ meow
 meow.exe
 vex
 tags
-build/*
-vendor/*
+build/
+vendor/
+resources/*
+!resources/include/
+!resources/include/*
