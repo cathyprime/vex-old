@@ -10,6 +10,8 @@
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3_ttf/SDL_ttf.h>
 
+#include <iosevka.h>
+
 #include "sdl_wrappers.hh"
 #include "input.hh"
 #include "registry.hh"
@@ -55,7 +57,9 @@ int main()
     bool quit = false;
     bool needs_redraw = true;
 
-    font = check_sdl(TTF_OpenFont("assets/Iosevka-Regular.ttc", 24));
+    SDL_IOStream *font_stream = SDL_IOFromConstMem(Iosevka_Regular_ttc, Iosevka_Regular_ttc_len);
+
+    font = check_sdl(TTF_OpenFontIO(font_stream, true, 24));
 
     SDL_StartTextInput(window);
     while (!quit) {
