@@ -12,6 +12,7 @@
 
 #include "sdl_wrappers.hh"
 #include "input.hh"
+#include "registry.hh"
 
 char buffer[1024];
 size_t buffer_idx = 0;
@@ -29,6 +30,14 @@ T check_sdl(T arg)
 
 int main()
 {
+    cat::command_registry.register_command({
+        .name = "hello-world",
+        .description = "print hello world in stdout",
+        .run = []() {
+            SDL_Log("Hello, World!");
+        }
+    });
+
     memset(buffer, 0, 1024);
 
     check_sdl(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS));
@@ -68,6 +77,12 @@ int main()
                 code.key = ke->key;
                 code.mod = ke->mod;
                 ignore_input = is_command(code);
+
+                if (code.key == SDLK_X && code.mod & SDL_KMOD_CTRL) {
+                    if (auto cmd = cat::command_registry.find("hello-world")) {
+                        cmd->run();
+                    }
+                }
 
                 if (ignore_input) code.print();
             } break;
