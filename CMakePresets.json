@@ -16,6 +16,11 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
+    },
+    {
+      "name": "msvc",
+      "displayName": "MSVC",
+      "binaryDir": "build"
     }
   ],
   "buildPresets": [
@@ -26,6 +31,16 @@
     {
       "name": "release",
       "configurePreset": "release"
+    },
+    {
+      "name": "msvc-debug",
+      "configurePreset": "msvc",
+      "configuration": "Debug"
+    },
+    {
+      "name": "msvc-release",
+      "configurePreset": "msvc",
+      "configuration": "Release"
     }
   ]
 }

@@ -27,8 +27,13 @@ target_include_directories(vex PRIVATE
     vendor/cat_arena
 )
 
-set(DEBUG_FLAGS -Og -ggdb -Wall -Wextra -Wshadow)
-set(RELEASE_FLAGS -Oz -march=native)
+if(MSVC)
+    set(DEBUG_FLAGS /Od /Z7 /W4 /DEBUG)
+    set(RELEASE_FLAGS /O2 /Ob2 /DNDEBUG)
+else()
+    set(DEBUG_FLAGS -O0 -ggdb -Wall -Wextra -Wshadow)
+    set(RELEASE_FLAGS -Oz -march=native)
+endif()
 target_compile_options(vex PRIVATE
     $<$<CONFIG:Debug>:${DEBUG_FLAGS}>
     $<$<CONFIG:RelWithDebInfo>:${DEBUG_FLAGS}>
