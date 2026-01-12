@@ -17,13 +17,11 @@ file(GLOB SOURCES CONFIGURE_DEPENDS
 )
 list(APPEND SOURCES "${GENERATED_FONT_C}")
 
-add_executable(vex ${SOURCES})
+add_executable(vex ${SOURCES} ${GENERATED_FONT_C})
 add_dependencies(vex font)
 
 target_include_directories(vex PRIVATE
     resources/include
-    vendor/SDL/include
-    vendor/SDL_ttf/include
     vendor/cat_arena
 )
 
