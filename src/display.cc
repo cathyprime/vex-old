@@ -6,9 +6,6 @@
 
 #include <iosevka.h>
 
-constexpr int start_height = 600;
-constexpr int start_width = 800;
-
 Window *display::window{};
 Renderer *display::renderer{};
 SDL_Texture *text_texture{};
@@ -23,8 +20,8 @@ void display::init()
 
     static Window _window {
         "vex",
-        start_width,
-        start_height,
+        display::start_width,
+        display::start_height,
         SDL_WINDOW_RESIZABLE
     };
 

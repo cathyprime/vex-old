@@ -59,14 +59,25 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv)
 
 SDL_AppResult SDL_AppIterate(void *appstate)
 {
+    static int last_w = display::start_width;
+    static int last_h = display::start_height;
+
     bool *needs_redraw = static_cast<bool*>(appstate);
+
+    int w, h;
+    SDL_GetWindowSize(display::window->sdl, &w, &h);
+    if (w != last_w || h != last_h) {
+        *needs_redraw = true;
+        last_w = w;
+        last_h = h;
+    }
 
     if (*needs_redraw) {
         display::update(buffer);
         *needs_redraw = false;
     }
-    display::present(strlen(buffer));
 
+    display::present(strlen(buffer));
     return SDL_APP_CONTINUE;
 }
 
@@ -163,13 +174,6 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result)
 //
 //         if (SDL_WaitEventTimeout(&event, 16)) {
 //         } else {
-//             int w, h;
-//             SDL_GetWindowSize(display::window->sdl, &w, &h);
-//             if (w != last_w || h != last_h) {
-//                 needs_redraw = true;
-//                 last_w = w;
-//                 last_h = h;
-//             }
 //         }
 //
 //         if (needs_redraw) {
