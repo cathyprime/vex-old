@@ -51,9 +51,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv)
     check_sdl(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS));
 
     display::init();
-
     *appstate = &needs_redraw;
-
     return SDL_APP_CONTINUE;
 }
 
