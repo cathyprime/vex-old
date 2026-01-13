@@ -25,17 +25,18 @@ if(NOT EXISTS "${FONT_ZIP_FILE}")
     endif()
 endif()
 
-add_custom_command(
-  OUTPUT "${FONT_TTC_FILE}"
-  DEPENDS "${FONT_ZIP_FILE}"
-  COMMAND ${CMAKE_COMMAND} -E make_directory "${FONT_EXTRACT_DIR}"
-  COMMAND ${UNZIP}
-          -o
-          "${FONT_ZIP_FILE}"
-          "Iosevka-Regular.ttc"
-          -d "${FONT_EXTRACT_DIR}"
-  VERBATIM
-)
+if(NOT EXISTS "${FONT_TTC_FILE}")
+    add_custom_command(
+        OUTPUT "${FONT_TTC_FILE}"
+        DEPENDS "${FONT_ZIP_FILE}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${FONT_EXTRACT_DIR}"
+        COMMAND ${UNZIP}
+                "${FONT_ZIP_FILE}"
+                "Iosevka-Regular.ttc"
+                -d "${FONT_EXTRACT_DIR}"
+        VERBATIM
+    )
+endif()
 
 add_custom_command(
   OUTPUT "${FONT_C_FILE}"
@@ -46,7 +47,7 @@ add_custom_command(
           ${XXD}
           -i -n ${FONT_VAR_NAME}
           "${FONT_TTC_FILE}"
-          > "${FONT_C_FILE}"
+          "${FONT_C_FILE}"
   VERBATIM
 )
 
