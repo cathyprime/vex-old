@@ -5,39 +5,39 @@
 #include <SDL3/SDL_render.h>
 
 struct Window {
-    SDL_Window *window{};
+    SDL_Window *sdl{};
 
     Window (const char *title, int w, int h, SDL_WindowFlags flags) {
-        window = SDL_CreateWindow(title, w, h, flags);
-        if (!window) {
+        sdl = SDL_CreateWindow(title, w, h, flags);
+        if (!sdl) {
             SDL_LogError(1, "SDL_CreateWindow Error: %s\n", SDL_GetError());
         }
     }
 
     operator SDL_Window *() {
-        return window;
+        return sdl;
     }
 
     ~Window () {
-        if (window) SDL_DestroyWindow(window);
+        if (sdl) SDL_DestroyWindow(sdl);
     }
 };
 
 struct Renderer {
-    SDL_Renderer *renderer{};
+    SDL_Renderer *sdl{};
 
     Renderer(SDL_Window *window, const char *name = nullptr) {
-        renderer = SDL_CreateRenderer(window, name);
-        if (!renderer) {
+        sdl = SDL_CreateRenderer(window, name);
+        if (!sdl) {
             SDL_LogError(1, "SDL_CreateRenderer Error: %s\n", SDL_GetError());
         }
     }
 
     operator SDL_Renderer *() {
-        return renderer;
+        return sdl;
     }
 
     ~Renderer() {
-        if (renderer) SDL_DestroyRenderer(renderer);
+        if (sdl) SDL_DestroyRenderer(sdl);
     }
 };
