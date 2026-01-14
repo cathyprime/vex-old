@@ -26,7 +26,12 @@ struct Window {
 struct Renderer {
     SDL_Renderer *sdl{};
 
-    Renderer(SDL_Window *window, const char *name = nullptr) {
+#ifdef _WIN32
+#define default_name "opengles2"
+#else
+#define default_name = nullptr
+#endif
+    Renderer(SDL_Window *window, const char *name = default_name) {
         sdl = SDL_CreateRenderer(window, name);
         if (!sdl) {
             SDL_LogError(1, "SDL_CreateRenderer Error: %s\n", SDL_GetError());
