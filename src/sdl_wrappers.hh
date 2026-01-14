@@ -29,7 +29,7 @@ struct Renderer {
 #ifdef _WIN32
 #define default_name "opengles2"
 #else
-#define default_name = nullptr
+#define default_name nullptr
 #endif
     Renderer(SDL_Window *window, const char *name = default_name) {
         sdl = SDL_CreateRenderer(window, name);
@@ -37,6 +37,7 @@ struct Renderer {
             SDL_LogError(1, "SDL_CreateRenderer Error: %s\n", SDL_GetError());
         }
     }
+#undef default_name
 
     operator SDL_Renderer *() {
         return sdl;
