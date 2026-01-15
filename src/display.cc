@@ -13,14 +13,14 @@ SDL_Texture *text_texture{};
 SDL_Texture *statusline_texture{};
 TTF_Font *font;
 
-struct layout {
+struct Layout {
     SDL_Rect main_area   {};
     SDL_Rect status_line {};
     SDL_Rect echo_area   {};
 
-    static layout calculate(int line_height, int w, int h)
+    static Layout calculate(int line_height, int w, int h)
     {
-        return layout {
+        return Layout {
             .main_area = { 0, 0, w, h - 2 * line_height },
             .status_line = { 0, h - 2 * line_height, w, line_height },
             .echo_area = { 0, h - line_height, w, line_height }
@@ -28,7 +28,7 @@ struct layout {
     }
 };
 
-static inline void render_statusline(const layout &layout_info)
+static inline void render_statusline(const Layout &layout_info)
 {
     SDL_FRect statusline_rect;
     SDL_RectToFRect(&layout_info.status_line, &statusline_rect);
@@ -46,7 +46,7 @@ static inline void render_statusline(const layout &layout_info)
     }
 }
 
-static inline void render_echo_area(const layout &layout_info)
+static inline void render_echo_area(const Layout &layout_info)
 {
     SDL_FRect echo_rect;
     SDL_RectToFRect(&layout_info.echo_area, &echo_rect);
@@ -102,7 +102,7 @@ void display::present(size_t len)
     SDL_GetWindowSize(display::window->sdl, &w, &h);
 
     int line_height = TTF_GetFontHeight(font);
-    layout layout_info = layout::calculate(line_height, w, h);
+    Layout layout_info = Layout::calculate(line_height, w, h);
 
     SDL_SetRenderDrawColor(display::renderer->sdl, 0xff, 0xff, 0xff, 255);
     SDL_RenderClear(display::renderer->sdl);
