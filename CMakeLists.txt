@@ -4,12 +4,28 @@ project(vex LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+option(BUILD_STATIC "Fetch dependencies if not found locally" OFF)
+
+# Initialize and update git submodules
+find_package(Git QUIET)
+if(GIT_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/.git")
+    execute_process(
+        COMMAND ${GIT_EXECUTABLE} submodule update --init --recursive
+        WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+        RESULT_VARIABLE GIT_SUBMOD_RESULT
+    )
+    if(NOT GIT_SUBMOD_RESULT EQUAL "0")
+        message(WARNING "git submodule update --init --recursive failed with ${GIT_SUBMOD_RESULT}")
+    endif()
+endif()
+
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(SDL_TESTS OFF CACHE BOOL "" FORCE)
 set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
 
-add_subdirectory(vendor/SDL)
-add_subdirectory(vendor/SDL_ttf)
+include(cmake/FindOrFetch.cmake)
+find_or_fetch(SDL3 vendor/SDL https://github.com/libsdl-org/SDL.git main)
+find_or_fetch(SDL3_ttf vendor/SDL_ttf https://github.com/libsdl-org/SDL_ttf.git main)
 
 include(cmake/Font.cmake)
 file(GLOB SOURCES CONFIGURE_DEPENDS
