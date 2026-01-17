@@ -68,7 +68,7 @@ void display::init()
 
     display::window = &_window;
     display::renderer = &_renderer;
-    
+
     text::cfg::init();
 
     SDL_Color status_color = {0, 0, 0, 255};
