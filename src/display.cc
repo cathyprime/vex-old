@@ -1,17 +1,15 @@
 #include "display.hh"
+#include "text.hh"
 
 #include <SDL3/SDL_rect.h>
 #include <SDL3/SDL_video.h>
 #include <SDL3/SDL_render.h>
 #include <SDL3_ttf/SDL_ttf.h>
 
-#include <iosevka.h>
-
 Window *display::window{};
 Renderer *display::renderer{};
 SDL_Texture *text_texture{};
 SDL_Texture *statusline_texture{};
-TTF_Font *font;
 
 struct Layout {
     SDL_Rect main_area   {};
@@ -58,9 +56,6 @@ void display::init()
 {
     TTF_Init();
 
-    SDL_IOStream *font_stream = SDL_IOFromConstMem(Iosevka_Regular_ttc, Iosevka_Regular_ttc_len);
-    font = TTF_OpenFontIO(font_stream, true, 18);
-
     static Window _window {
         "vex",
         display::start_width,
@@ -73,9 +68,11 @@ void display::init()
 
     display::window = &_window;
     display::renderer = &_renderer;
+    
+    text::cfg::init();
 
     SDL_Color status_color = {0, 0, 0, 255};
-    SDL_Surface *status_surface = TTF_RenderText_Blended(font, "vex :: *scratch*", 0, status_color);
+    SDL_Surface *status_surface = text::print_line("vex :: *scratch*", status_color);
     if (status_surface) {
         statusline_texture = SDL_CreateTextureFromSurface(display::renderer->sdl, status_surface);
         SDL_DestroySurface(status_surface);
@@ -85,7 +82,7 @@ void display::init()
 void display::update(char *buffer)
 {
     SDL_Color color = {0, 0, 0, 255};
-    SDL_Surface *text_surface = TTF_RenderText_Blended(font, buffer, 0, color);
+    SDL_Surface *text_surface = text::print_line(buffer, color);
     if (text_texture) {
         SDL_DestroyTexture(text_texture);
         text_texture = nullptr;
@@ -101,7 +98,7 @@ void display::present(size_t len)
     int w, h;
     SDL_GetWindowSize(display::window->sdl, &w, &h);
 
-    int line_height = TTF_GetFontHeight(font);
+    int line_height = TTF_GetFontHeight(text::get_font());
     Layout layout_info = Layout::calculate(line_height, w, h);
 
     SDL_SetRenderDrawColor(display::renderer->sdl, 0xff, 0xff, 0xff, 255);
@@ -131,6 +128,6 @@ void display::quit()
         SDL_DestroyTexture(statusline_texture);
         statusline_texture = nullptr;
     }
-    TTF_CloseFont(font);
+    text::cfg::cleanup();
     TTF_Quit();
 }
