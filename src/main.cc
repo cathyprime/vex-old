@@ -64,7 +64,7 @@ SDL_AppResult SDL_AppIterate(void *appstate)
         *needs_redraw = false;
     }
 
-    display::present(strlen(buffer));
+    display::present();
     return SDL_APP_CONTINUE;
 }
 
@@ -167,7 +167,7 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result)
 //             display::update(buffer);
 //             needs_redraw = false;
 //         }
-//         display::present(strlen(buffer));
+//         display::present();
 //     }
 //
 //     display::quit();
