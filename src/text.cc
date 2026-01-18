@@ -4,15 +4,27 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_render.h>
 #include <cstring>
+#include <cstdlib>
 
+constexpr size_t texture_size = 512;
+constexpr size_t glyph_count = 128;
+static SDL_Renderer *renderer = nullptr;
 static TTF_Font *active_font = nullptr;
 static SDL_Surface *glyph_atlas = nullptr;
-static SDL_Rect glyph_rects[128] = {};
+static SDL_Rect glyphs[glyph_count] {};
 static int char_width = 0;
 static int char_height = 0;
 
-void text::cfg::init()
+SDL_Color default_color = {255, 255, 255, 255};
+
+static bool is_cached(uint32_t codepoint)
 {
+    return codepoint >= 32 && codepoint < glyph_count - 1;
+}
+
+void text::cfg::init(SDL_Renderer *r)
+{
+    renderer = r;
     SDL_IOStream *rw = SDL_IOFromConstMem(Iosevka_Regular_ttc, Iosevka_Regular_ttc_len);
     TTF_Font *font = TTF_OpenFontIO(rw, true, 18);
     if (font) {
@@ -31,40 +43,35 @@ void text::cfg::use_font(TTF_Font *font)
         glyph_atlas = nullptr;
     }
 
-    char_height = TTF_GetFontHeight(font);
-    TTF_GetStringSize(font, "M", 0, &char_width, nullptr);
+    TTF_GetStringSize(font, "M", 1, &char_width, &char_height);
 
-    const int glyph_count = 95;
-    const int atlas_cols = 16;
-    const int atlas_rows = (glyph_count + atlas_cols - 1) / atlas_cols;
+    memset(&glyphs, 0, sizeof(SDL_Rect) * glyph_count);
 
-    int atlas_width = char_width * atlas_cols;
-    int atlas_height = char_height * atlas_rows;
-
-    glyph_atlas = SDL_CreateSurface(atlas_width, atlas_height, SDL_PIXELFORMAT_RGBA32);
+    glyph_atlas = SDL_CreateSurface(texture_size, texture_size, SDL_PIXELFORMAT_RGBA32);
     if (!glyph_atlas) return;
 
     SDL_FillSurfaceRect(glyph_atlas, nullptr, SDL_MapSurfaceRGBA(glyph_atlas, 0, 0, 0, 0));
 
-    SDL_Color white = {255, 255, 255, 255};
-    for (int i = 0; i < glyph_count; i++) {
-        char ch[2] = {static_cast<char>(32 + i), '\0'};
-        SDL_Surface *glyph = TTF_RenderText_Blended(font, ch, 0, white);
+    SDL_Rect dest;
+    for (int i = ' '; i <= 'z'; ++i) {
+        SDL_Surface *glyph = TTF_RenderText_Blended(font, (char*)&i, 1, default_color);
 
-        if (glyph) {
-            int col = i % atlas_cols;
-            int row = i / atlas_cols;
-            SDL_Rect dest = {col * char_width, row * char_height, char_width, char_height};
-            SDL_BlitSurface(glyph, nullptr, glyph_atlas, &dest);
-            SDL_DestroySurface(glyph);
+        TTF_GetStringSize(font, (char*)&i, 1, &dest.w, &dest.h);
 
-            glyph_rects[32 + i] = {
-                col * char_width,
-                row * char_height,
-                char_width,
-                char_height
-            };
+        if (dest.x + dest.w >= static_cast<int>(texture_size)) {
+            dest.x = 0;
+            dest.y += dest.h + 1;
+            if (dest.y + dest.h >= static_cast<int>(texture_size)) {
+                SDL_LogMessage(SDL_LOG_CATEGORY_APPLICATION, SDL_LOG_PRIORITY_CRITICAL, "Out of glyph space in %zux%zu font atlas texture map.", texture_size, texture_size);
+                exit(1);
+            }
         }
+
+        SDL_BlitSurface(glyph, nullptr, glyph_atlas, &dest);
+
+        glyphs[i] = dest;
+        dest.x += dest.w;
+        SDL_DestroySurface(glyph);
     }
 }
 
@@ -78,48 +85,55 @@ void text::cfg::cleanup()
         TTF_CloseFont(active_font);
         active_font = nullptr;
     }
+    renderer = nullptr;
 }
 
-SDL_Surface *text::print_line(const char *text, SDL_Color color)
+void text::print_line(const char *text, int x, int y, SDL_Color color)
 {
-    if (!glyph_atlas || !text) return nullptr;
+    if (!glyph_atlas || !text) return;
 
-    int len = strlen(text);
-    int width = len * char_width;
-    int height = char_height;
-
-    SDL_Surface *surface = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGBA32);
-    if (!surface) return nullptr;
-
-    SDL_FillSurfaceRect(surface, nullptr, SDL_MapSurfaceRGBA(surface, 0, 0, 0, 0));
+    SDL_Surface *line_surface = SDL_CreateSurface(strlen(text) * char_width, char_height, SDL_PIXELFORMAT_RGBA32);
+    if (!line_surface) return;
 
     int cur_x = 0;
 
     for (const char *p = text; *p; p++) {
         unsigned char ch = static_cast<unsigned char>(*p);
 
-        if (ch < 32 || ch >= 127) {
+        const SDL_Rect *glyph;
+
+        if (!is_cached(ch)) {
+            SDL_Surface *glyph_surface = TTF_RenderText_Blended(active_font, p, 1, default_color);
+            if (glyph_surface) {
+                SDL_Rect dest = {cur_x, 0, glyph_surface->w, glyph_surface->h};
+                SDL_BlitSurface(glyph_surface, nullptr, line_surface, &dest);
+                cur_x += glyph_surface->w;
+                SDL_DestroySurface(glyph_surface);
+            }
+        } else {
+            glyph = &glyphs[(int)*p];
+
+            SDL_Rect dest = {cur_x, 0, glyph->w, glyph->h};
+            SDL_BlitSurface(glyph_atlas, &glyphs[ch], line_surface, &dest);
+
             cur_x += char_width;
-            continue;
         }
-
-        SDL_Rect dest = {cur_x, 0, char_width, char_height};
-        SDL_BlitSurface(glyph_atlas, &glyph_rects[ch], surface, &dest);
-
-        cur_x += char_width;
     }
 
-    if (color.r != 255 || color.g != 255 || color.b != 255) {
-        SDL_SetSurfaceColorMod(surface, color.r, color.g, color.b);
-    }
-    if (color.a != 255) {
-        SDL_SetSurfaceAlphaMod(surface, color.a);
-    }
+    SDL_SetSurfaceColorMod(line_surface, color.r, color.g, color.b);
+    SDL_SetSurfaceAlphaMod(line_surface, color.a);
 
-    return surface;
+    SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, line_surface);
+    SDL_DestroySurface(line_surface);
+
+    if (texture) {
+        SDL_FRect dest_rect = {static_cast<float>(x), static_cast<float>(y), static_cast<float>(cur_x), static_cast<float>(char_height)};
+        SDL_RenderTexture(renderer, texture, nullptr, &dest_rect);
+        SDL_DestroyTexture(texture);
+    }
 }
 
-const TTF_Font* text::get_font()
+TTF_Font *text::get_font()
 {
     return active_font;
 }

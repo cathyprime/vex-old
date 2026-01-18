@@ -11,7 +11,7 @@ namespace display {
 
     void init();
     void update(char *buffer);
-    void present(size_t len);
+    void present();
     void quit();
 
 } // display
