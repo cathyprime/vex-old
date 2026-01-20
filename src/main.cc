@@ -15,7 +15,7 @@
 #include "display.hh"
 
 char buffer[1024];
-size_t buffer_idx = 0;
+usize buffer_idx = 0;
 
 #define SDL_MAIN_USE_CALLBACKS
 #include <SDL3/SDL_main.h>

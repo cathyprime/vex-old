@@ -6,7 +6,7 @@
 void Keycode::print() const
 {
     char buf[20];
-    int pos = 0;
+    s32 pos = 0;
 
     if (mod & SDL_KMOD_CTRL)  pos += snprintf(buf + pos, sizeof(buf) - pos, "C-");
     if (mod & SDL_KMOD_ALT)   pos += snprintf(buf + pos, sizeof(buf) - pos, "M-");

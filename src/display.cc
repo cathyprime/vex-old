@@ -16,7 +16,7 @@ struct Layout {
     SDL_Rect status_line {};
     SDL_Rect echo_area   {};
 
-    static Layout calculate(int line_height, int w, int h)
+    static Layout calculate(s32 line_height, s32 w, s32 h)
     {
         return Layout {
             .main_area = { 0, 0, w, h - 2 * line_height },
@@ -69,10 +69,10 @@ void display::update(char *buffer)
 
 void display::present()
 {
-    int w, h;
+    s32 w, h;
     SDL_GetWindowSize(display::window->sdl, &w, &h);
 
-    int line_height = TTF_GetFontHeight(text::get_font());
+    s32 line_height = TTF_GetFontHeight(text::get_font());
     Layout layout_info = Layout::calculate(line_height, w, h);
 
     SDL_SetRenderDrawColor(display::renderer->sdl, 0xff, 0xff, 0xff, 255);
@@ -81,7 +81,7 @@ void display::present()
     if (current_buffer) {
         text::print_line(current_buffer, 10, 0);
 
-        int width;
+        s32 width;
         TTF_GetStringSize(text::get_font(), current_buffer, 0, &width, nullptr);
 
         SDL_FRect cursor = { 10 + static_cast<float>(width), 0, 10, 25 };

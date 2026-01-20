@@ -7,7 +7,7 @@
 struct Window {
     SDL_Window *sdl{};
 
-    Window (const char *title, int w, int h, SDL_WindowFlags flags) {
+    Window (const char *title, s32 w, s32 h, SDL_WindowFlags flags) {
         sdl = SDL_CreateWindow(title, w, h, flags);
         if (!sdl) {
             SDL_LogError(1, "SDL_CreateWindow Error: %s\n", SDL_GetError());

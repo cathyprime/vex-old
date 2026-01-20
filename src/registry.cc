@@ -3,9 +3,9 @@
 
 cat::Registry cat::command_registry;
 
-cat::ComamndID cat::Registry::register_command(cat::Command &&cmd)
+cat::CommandID cat::Registry::register_command(cat::Command &&cmd)
 {
-    ComamndID id = commands.size();
+    CommandID id = commands.size();
     assert(id != InvalidID && "Too many commands!");
     name_to_id.emplace(cmd.name, id);
     commands.push_back(std::move(cmd));
