@@ -6,8 +6,8 @@ namespace display {
     extern Window *window;
     extern Renderer *renderer;
 
-    constexpr int start_width = 800;
-    constexpr int start_height = 600;
+    constexpr s32 start_width = 800;
+    constexpr s32 start_height = 600;
 
     void init();
     void update(char *buffer);

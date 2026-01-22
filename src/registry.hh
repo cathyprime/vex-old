@@ -4,13 +4,12 @@
 #include <string>
 #include <vector>
 #include <unordered_map>
-#include <stdint.h>
 #include <limits>
 #include "optional.hh"
 
 namespace cat {
 
-    using ComamndID = uint32_t;
+    using CommandID = u32;
 
     struct Command {
         std::string name;
@@ -20,17 +19,17 @@ namespace cat {
 
     struct Registry {
 
-        constexpr static ComamndID InvalidID = std::numeric_limits<ComamndID>::max();
+        constexpr static CommandID InvalidID = std::numeric_limits<CommandID>::max();
 
-        ComamndID register_command(Command &&cmd);
+        CommandID register_command(Command &&cmd);
         const Command *find(std::string name);
 
-        using MaybeID = Optional<ComamndID, InvalidID>;
+        using MaybeID = Optional<CommandID, InvalidID>;
         MaybeID find_id(std::string name);
 
     private:
         std::vector<Command> commands;
-        std::unordered_map<std::string, ComamndID> name_to_id;
+        std::unordered_map<std::string, CommandID> name_to_id;
     };
 
     extern Registry command_registry;
