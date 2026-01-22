@@ -4,8 +4,7 @@
 #include <SDL3_ttf/SDL_ttf.h>
 
 namespace unicode {
-    char32 next_glyph(const char *str, usize &idx);
-    constexpr u32 INVALID_CODE = 0xFFFD;
+    usize next_glyph(const char *str, usize &idx, char *glyph_buffer = nullptr);
 }
 
 namespace text {

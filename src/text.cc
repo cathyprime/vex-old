@@ -17,42 +17,54 @@ static s32 char_height = 0;
 
 SDL_Color default_color = {255, 255, 255, 255};
 
-char32 unicode::next_glyph(const char* str, usize& pos)
+usize unicode::next_glyph(const char* str, usize& idx, char *glyph_buffer)
 {
-    const u8* s = (const u8*)(str + pos);
-    char32 codepoint;
+    if (glyph_buffer) memset(glyph_buffer, 0, 5);
+    if (idx >= strlen(str)) return 0;
+
+    const u8* s = (const u8*)(str + idx);
+    usize len;
 
     if ((*s & 0x80) == 0) {
-        codepoint = *s;
-        pos += 1;
+        len = 1;
+        idx += 1;
+        if (glyph_buffer) {
+            glyph_buffer[0] = *s;
+        }
     } else if ((*s & 0xE0) == 0xC0) {
-        // 2-byte: 110xxxxx 10xxxxxx
-        codepoint = ((s[0] & 0x1F) << 6);
-        codepoint |= (s[1] & 0x3F);
-        pos += 2;
+        idx += 2;
+        len = 2;
+        if (glyph_buffer) {
+            glyph_buffer[0] = *s;
+            glyph_buffer[1] = *(s + 1);
+        }
     } else if ((*s & 0xF0) == 0xE0) {
-        // 3-byte: 1110xxxx 10xxxxxx 10xxxxxx
-        codepoint = ((s[0] & 0x0F) << 12);
-        codepoint |= ((s[1] & 0x3F) << 6);
-        codepoint |= (s[2] & 0x3F);
-        pos += 3;
+        idx += 3;
+        len = 3;
+        if (glyph_buffer) {
+            glyph_buffer[0] = *s;
+            glyph_buffer[1] = *(s + 1);
+            glyph_buffer[2] = *(s + 2);
+        }
     } else if ((*s & 0xF8) == 0xF0) {
-        // 4-byte: 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx
-        codepoint = ((s[0] & 0x07) << 18);
-        codepoint |= ((s[1] & 0x3F) << 12);
-        codepoint |= ((s[2] & 0x3F) << 6);
-        codepoint |= (s[3] & 0x3F);
-        pos += 4;
+        idx += 4;
+        len = 4;
+        if (glyph_buffer) {
+            glyph_buffer[0] = *s;
+            glyph_buffer[1] = *(s + 1);
+            glyph_buffer[2] = *(s + 2);
+            glyph_buffer[3] = *(s + 3);
+        }
     } else {
         // Invalid, skip byte
-        codepoint = unicode::INVALID_CODE;
-        pos += 1;
+        len = 0;
+        idx += 1;
     }
 
-    return codepoint;
+    return len;
 }
 
-static bool is_cached(u32 codepoint)
+static bool is_cached(char32 codepoint)
 {
     return codepoint >= 32 && codepoint < glyph_count - 1;
 }
@@ -132,27 +144,30 @@ void text::print_line(const char *text, s32 x, s32 y, SDL_Color color)
 
     s32 cur_x = 0;
 
-    for (const char *p = text; *p; p++) {
-        unsigned char ch = static_cast<unsigned char>(*p);
-
-        const SDL_Rect *glyph;
-
-        if (!is_cached(ch)) {
-            SDL_Surface *glyph_surface = TTF_RenderText_Blended(active_font, p, 1, default_color);
+    u32 codepoint;
+    usize len = strlen(text);
+    usize advanced_len = len;
+    const char *advanced_text = text;
+    while ((codepoint = SDL_StepUTF8(&advanced_text, &advanced_len)) != 0) {
+        if (!is_cached(codepoint)) {
+            usize glyph_len = advanced_text - text;
+            SDL_Surface *glyph_surface = TTF_RenderText_Blended(active_font, text, glyph_len, default_color);
             if (glyph_surface) {
-                SDL_Rect dest = {cur_x, 0, glyph_surface->w, glyph_surface->h};
+                SDL_Rect dest = {cur_x, 0, 0, 0};
                 SDL_BlitSurface(glyph_surface, nullptr, line_surface, &dest);
+
                 cur_x += glyph_surface->w;
                 SDL_DestroySurface(glyph_surface);
             }
         } else {
-            glyph = &glyphs[(s32)*p];
+            const SDL_Rect *glyph = &glyphs[codepoint];
 
             SDL_Rect dest = {cur_x, 0, glyph->w, glyph->h};
-            SDL_BlitSurface(glyph_atlas, &glyphs[ch], line_surface, &dest);
+            SDL_BlitSurface(glyph_atlas, &glyphs[codepoint], line_surface, &dest);
 
-            cur_x += char_width;
+            cur_x += dest.w;
         }
+        text = advanced_text;
     }
 
     SDL_SetSurfaceColorMod(line_surface, color.r, color.g, color.b);
@@ -162,8 +177,14 @@ void text::print_line(const char *text, s32 x, s32 y, SDL_Color color)
     SDL_DestroySurface(line_surface);
 
     if (texture) {
-        SDL_FRect dest_rect = {static_cast<float>(x), static_cast<float>(y), static_cast<float>(cur_x), static_cast<float>(char_height)};
-        SDL_RenderTexture(renderer, texture, nullptr, &dest_rect);
+        SDL_FRect src_rect = {0, 0, static_cast<float>(cur_x), static_cast<float>(char_height)};
+        SDL_FRect dest_rect = {
+            static_cast<float>(x),
+            static_cast<float>(y),
+            static_cast<float>(cur_x),
+            static_cast<float>(char_height)
+        };
+        SDL_RenderTexture(renderer, texture, &src_rect, &dest_rect);
         SDL_DestroyTexture(texture);
     }
 }
