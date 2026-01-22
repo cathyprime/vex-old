@@ -17,53 +17,6 @@ static s32 char_height = 0;
 
 SDL_Color default_color = {255, 255, 255, 255};
 
-usize unicode::next_glyph(const char* str, usize& idx, char *glyph_buffer)
-{
-    if (glyph_buffer) memset(glyph_buffer, 0, 5);
-    if (idx >= strlen(str)) return 0;
-
-    const u8* s = (const u8*)(str + idx);
-    usize len;
-
-    if ((*s & 0x80) == 0) {
-        len = 1;
-        idx += 1;
-        if (glyph_buffer) {
-            glyph_buffer[0] = *s;
-        }
-    } else if ((*s & 0xE0) == 0xC0) {
-        idx += 2;
-        len = 2;
-        if (glyph_buffer) {
-            glyph_buffer[0] = *s;
-            glyph_buffer[1] = *(s + 1);
-        }
-    } else if ((*s & 0xF0) == 0xE0) {
-        idx += 3;
-        len = 3;
-        if (glyph_buffer) {
-            glyph_buffer[0] = *s;
-            glyph_buffer[1] = *(s + 1);
-            glyph_buffer[2] = *(s + 2);
-        }
-    } else if ((*s & 0xF8) == 0xF0) {
-        idx += 4;
-        len = 4;
-        if (glyph_buffer) {
-            glyph_buffer[0] = *s;
-            glyph_buffer[1] = *(s + 1);
-            glyph_buffer[2] = *(s + 2);
-            glyph_buffer[3] = *(s + 3);
-        }
-    } else {
-        // Invalid, skip byte
-        len = 0;
-        idx += 1;
-    }
-
-    return len;
-}
-
 static bool is_cached(char32 codepoint)
 {
     return codepoint >= 32 && codepoint < glyph_count - 1;
