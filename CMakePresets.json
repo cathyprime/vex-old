@@ -2,75 +2,21 @@
   "version": 3,
   "configurePresets": [
     {
-      "name": "debug",
-      "displayName": "Debug",
-      "binaryDir": "build/debug",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
-      }
+      "hidden": true,
+      "name": "multi-config",
+      "binaryDir": "build"
     },
     {
-      "name": "release",
-      "displayName": "Release",
-      "binaryDir": "build/release",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
-      }
-    },
-    {
+      "inherits": "multi-config",
       "name": "ninja",
       "displayName": "ninja",
-      "binaryDir": "build",
       "generator": "Ninja Multi-Config"
     },
     {
-      "name": "windows",
-      "displayName": "Windows",
-      "binaryDir": "build",
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Windows"
-      }
-    }
-  ],
-  "buildPresets": [
-    {
-      "name": "ninja",
-      "configurePreset": "ninja",
-      "jobs": 0
-    },
-    {
-      "name": "debug",
-      "configurePreset": "debug",
-      "jobs": 0
-    },
-    {
-      "name": "release",
-      "configurePreset": "release",
-      "jobs": 0
-    },
-    {
-      "name": "msvc-debug",
-      "configurePreset": "windows",
-      "configuration": "Debug",
-      "jobs": 0,
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Windows"
-      }
-    },
-    {
-      "name": "msvc-release",
-      "configurePreset": "windows",
-      "configuration": "Release",
-      "jobs": 0,
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Windows"
-      }
+      "inherits": "multi-config",
+      "name": "vstudio",
+      "displayName": "Visual Studio 18 2026",
+      "generator": "Visual Studio 18 2026"
     }
   ]
 }
