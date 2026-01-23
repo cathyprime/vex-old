@@ -1,10 +1,13 @@
 {
-  "version": 3,
+  "version": 6,
   "configurePresets": [
     {
       "hidden": true,
       "name": "multi-config",
-      "binaryDir": "build"
+      "binaryDir": "build",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
     },
     {
       "inherits": "multi-config",
@@ -17,6 +20,37 @@
       "name": "vstudio",
       "displayName": "Visual Studio 18 2026",
       "generator": "Visual Studio 18 2026"
+    },
+    {
+      "name": "Configure Vex",
+      "displayName": "Build Vex",
+      "binaryDir": "vex-release"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "Build Vex",
+      "displayName": "Build Vex",
+      "configurePreset": "Configure Vex",
+      "configuration": "Release",
+      "jobs": 0
+    }
+  ],
+  "workflowPresets": [
+    {
+      "name": "vex-build",
+      "displayName": "Build Vex",
+      "description": "Configure and build a Release build for vex",
+      "steps": [
+        {
+          "name": "Configure Vex",
+          "type": "configure"
+        },
+        {
+          "name": "Build Vex",
+          "type": "build"
+        }
+      ]
     }
   ]
 }
