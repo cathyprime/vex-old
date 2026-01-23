@@ -1,46 +1,56 @@
 {
-  "version": 3,
+  "version": 6,
   "configurePresets": [
     {
-      "name": "debug",
-      "displayName": "Debug",
-      "binaryDir": "build/debug",
+      "hidden": true,
+      "name": "multi-config",
+      "binaryDir": "build",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       }
     },
     {
-      "name": "release",
-      "displayName": "Release",
-      "binaryDir": "build/release",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
-      }
+      "inherits": "multi-config",
+      "name": "ninja",
+      "displayName": "ninja",
+      "generator": "Ninja Multi-Config"
     },
     {
-      "name": "msvc",
-      "displayName": "MSVC",
-      "binaryDir": "build"
+      "inherits": "multi-config",
+      "name": "vstudio",
+      "displayName": "Visual Studio 18 2026",
+      "generator": "Visual Studio 18 2026"
+    },
+    {
+      "name": "Configure Vex",
+      "displayName": "Build Vex",
+      "binaryDir": "vex-release"
     }
   ],
   "buildPresets": [
     {
-      "name": "debug",
-      "configurePreset": "debug"
-    },
+      "name": "Build Vex",
+      "displayName": "Build Vex",
+      "configurePreset": "Configure Vex",
+      "configuration": "Release",
+      "jobs": 0
+    }
+  ],
+  "workflowPresets": [
     {
-      "name": "release",
-      "configurePreset": "release"
-    },
-    {
-      "name": "msvc-debug",
-      "configurePreset": "msvc",
-      "configuration": "Debug"
-    },
-    {
-      "name": "msvc-release",
-      "configurePreset": "msvc",
-      "configuration": "Release"
+      "name": "vex-build",
+      "displayName": "Build Vex",
+      "description": "Configure and build a Release build for vex",
+      "steps": [
+        {
+          "name": "Configure Vex",
+          "type": "configure"
+        },
+        {
+          "name": "Build Vex",
+          "type": "build"
+        }
+      ]
     }
   ]
 }
