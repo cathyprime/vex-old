@@ -1,4 +1,8 @@
 if(RUN_GIT_HASH_SCRIPT)
+    macro(log_version)
+        message("Vex Version: v${PROJECT_VERSION}-${GIT_HASH}")
+    endmacro()
+
     execute_process(
         COMMAND git rev-parse HEAD
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
@@ -12,11 +16,11 @@ if(RUN_GIT_HASH_SCRIPT)
         file(READ ${OUTPUT_FILE} OLD_CONTENT)
         if(NOT "${CONTENT}" STREQUAL "${OLD_CONTENT}")
             file(WRITE ${OUTPUT_FILE} "${CONTENT}")
-            message("Vex Version: v${PROJECT_VERSION}-${GIT_HASH}")
+            log_version()
         endif()
     else()
         file(WRITE ${OUTPUT_FILE} "${CONTENT}")
-        message("Vex Version: v${PROJECT_VERSION}-${GIT_HASH}")
+        log_version()
     endif()
 else()
     add_custom_target(git_hash ALL
