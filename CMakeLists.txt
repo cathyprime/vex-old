@@ -1,8 +1,14 @@
 cmake_minimum_required(VERSION 3.21)
-project(vex LANGUAGES C CXX)
+project(vex VERSION 0.00 LANGUAGES C CXX)
 
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
+file(WRITE ${CMAKE_BINARY_DIR}/.gitignore "*\n")
+
+execute_process(
+    COMMAND git rev-parse --short HEAD
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    OUTPUT_VARIABLE GIT_HASH
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+)
 
 option(BUILD_STATIC "Fetch dependencies if not found locally" OFF)
 
@@ -35,27 +41,23 @@ target_include_directories(vex PRIVATE
     vendor/cat_arena
 )
 
-if(MSVC)
-    set(DEBUG_FLAGS /Od /Z7 /W4 /DEBUG)
-    set(RELEASE_FLAGS /O2 /Ob2 /DNDEBUG)
-else()
-    set(DEBUG_FLAGS -O0 -ggdb -Wall -Wextra -Wshadow)
-    set(RELEASE_FLAGS -Oz -march=native)
-endif()
+set_target_properties(vex PROPERTIES
+    CXX_STANDARD 23
+    CXX_STANDARD_REQUIRED ON
+)
+
 target_compile_options(vex PRIVATE
-    $<$<CONFIG:Debug>:${DEBUG_FLAGS}>
-    $<$<CONFIG:RelWithDebInfo>:${DEBUG_FLAGS}>
-    $<$<CONFIG:Release>:${RELEASE_FLAGS}>
-    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-include${CMAKE_CURRENT_SOURCE_DIR}/src/types.hh>
-    $<$<CXX_COMPILER_ID:MSVC>:/FI${CMAKE_CURRENT_SOURCE_DIR}/src/types.hh>
+    $<$<CXX_COMPILER_ID:MSVC>:/W4 /FI${CMAKE_CURRENT_SOURCE_DIR}/src/types.hh>
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -include${CMAKE_CURRENT_SOURCE_DIR}/src/types.hh>
 )
 
 target_compile_definitions(vex PRIVATE
-    $<$<PLATFORM_ID:Windows>:WIN32_LEAN_AND_MEAN>
-    $<$<CONFIG:Debug>:DEBUG>
-    $<$<CONFIG:RelWithDebInfo>:DEBUG>
-    $<$<CONFIG:Release>:NDEBUG>
+    VEX_VERSION="v${PROJECT_VERSION}-${GIT_HASH}"
 )
+
+if(NOT MSVC)
+    target_compile_options(vex PRIVATE $<$<CONFIG:Release>:-O2>)
+endif()
 
 target_link_libraries(vex PRIVATE
     SDL3::SDL3
@@ -63,8 +65,4 @@ target_link_libraries(vex PRIVATE
     $<$<PLATFORM_ID:Linux>:pthread>
     $<$<PLATFORM_ID:Linux>:dl>
     $<$<PLATFORM_ID:Linux>:m>
-)
-
-target_link_options(vex PRIVATE
-    $<$<CONFIG:Release>:-s>
 )
