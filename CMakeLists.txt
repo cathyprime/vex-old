@@ -3,16 +3,7 @@ project(vex VERSION 0.00 LANGUAGES C CXX)
 
 file(WRITE ${CMAKE_BINARY_DIR}/.gitignore "*\n")
 
-add_custom_target(git_hash ALL
-    COMMAND ${CMAKE_COMMAND}
-        -DPROJECT_VERSION=${PROJECT_VERSION}
-        -DOUTPUT_FILE=${CMAKE_BINARY_DIR}/git_version.h
-        -P ${CMAKE_SOURCE_DIR}/cmake/GitHash.cmake
-    BYPRODUCTS ${CMAKE_BINARY_DIR}/git_version.h
-    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "Checking git hash"
-    VERBATIM
-)
+include(cmake/GitHash.cmake)
 
 option(BUILD_STATIC "Fetch dependencies if not found locally" OFF)
 

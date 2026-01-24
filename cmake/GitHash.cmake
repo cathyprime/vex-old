@@ -1,17 +1,31 @@
-execute_process(
-    COMMAND git rev-parse HEAD
-    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    OUTPUT_VARIABLE GIT_HASH
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-)
+if(RUN_GIT_HASH_SCRIPT)
+    execute_process(
+        COMMAND git rev-parse HEAD
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+        OUTPUT_VARIABLE GIT_HASH
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+    )
 
-set(CONTENT "#define VEX_VERSION \"v${PROJECT_VERSION}-${GIT_HASH}\"\n")
+    set(CONTENT "#define VEX_VERSION \"v${PROJECT_VERSION}-${GIT_HASH}\"\n")
 
-if(EXISTS ${OUTPUT_FILE})
-    file(READ ${OUTPUT_FILE} OLD_CONTENT)
-    if(NOT "${CONTENT}" STREQUAL "${OLD_CONTENT}")
+    if(EXISTS ${OUTPUT_FILE})
+        file(READ ${OUTPUT_FILE} OLD_CONTENT)
+        if(NOT "${CONTENT}" STREQUAL "${OLD_CONTENT}")
+            file(WRITE ${OUTPUT_FILE} "${CONTENT}")
+        endif()
+    else()
         file(WRITE ${OUTPUT_FILE} "${CONTENT}")
     endif()
 else()
-    file(WRITE ${OUTPUT_FILE} "${CONTENT}")
+    add_custom_target(git_hash ALL
+        COMMAND ${CMAKE_COMMAND}
+            -DRUN_GIT_HASH_SCRIPT=ON
+            -DPROJECT_VERSION=${PROJECT_VERSION}
+            -DOUTPUT_FILE=${CMAKE_BINARY_DIR}/git_version.h
+            -P ${CMAKE_CURRENT_LIST_FILE}
+        BYPRODUCTS ${CMAKE_BINARY_DIR}/git_version.h
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        COMMENT "Checking git hash"
+        VERBATIM
+    )
 endif()
