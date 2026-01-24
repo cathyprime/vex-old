@@ -13,6 +13,7 @@
 #include "input.hh"
 #include "registry.hh"
 #include "display.hh"
+#include <git_version.h>
 
 char buffer[1024];
 usize buffer_idx = 0;
