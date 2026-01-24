@@ -39,8 +39,6 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv)
     unused argv;
     static bool needs_redraw = false;
 
-    puts(VEX_VERSION);
-
     cat::command_registry.register_command({
         .name = "hello-world",
         .description = "print hello world in stdout",
