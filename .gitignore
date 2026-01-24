@@ -2,9 +2,7 @@ meow
 meow.exe
 vex
 tags
-build/
 vendor/
 resources/*
 !resources/include/
 !resources/include/*
-vex-release/*
