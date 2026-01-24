@@ -1,6 +1,6 @@
 if(RUN_GIT_HASH_SCRIPT)
     macro(log_version)
-        message("${PROJECT_NAME} Version: v${PROJECT_VERSION}-${GIT_HASH}")
+        message("${PROJECT_NAME} version: v${PROJECT_VERSION}-${GIT_HASH}")
     endmacro()
 
     execute_process(
