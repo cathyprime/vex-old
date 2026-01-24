@@ -13,6 +13,7 @@
 #include "input.hh"
 #include "registry.hh"
 #include "display.hh"
+#include <git_version.h>
 
 char buffer[1024];
 usize buffer_idx = 0;
@@ -37,6 +38,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv)
     unused argc;
     unused argv;
     static bool needs_redraw = false;
+
+    puts(VEX_VERSION);
 
     cat::command_registry.register_command({
         .name = "hello-world",

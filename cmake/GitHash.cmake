@@ -1,0 +1,17 @@
+execute_process(
+    COMMAND git rev-parse HEAD
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    OUTPUT_VARIABLE GIT_HASH
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+)
+
+set(CONTENT "#define VEX_VERSION \"v${PROJECT_VERSION}-${GIT_HASH}\"\n")
+
+if(EXISTS ${OUTPUT_FILE})
+    file(READ ${OUTPUT_FILE} OLD_CONTENT)
+    if(NOT "${CONTENT}" STREQUAL "${OLD_CONTENT}")
+        file(WRITE ${OUTPUT_FILE} "${CONTENT}")
+    endif()
+else()
+    file(WRITE ${OUTPUT_FILE} "${CONTENT}")
+endif()
