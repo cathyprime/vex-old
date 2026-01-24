@@ -1,6 +1,6 @@
 if(RUN_GIT_HASH_SCRIPT)
     macro(log_version)
-        message("Vex Version: v${PROJECT_VERSION}-${GIT_HASH}")
+        message("${PROJECT_NAME} version: v${PROJECT_VERSION}-${GIT_HASH}")
     endmacro()
 
     execute_process(
@@ -10,7 +10,7 @@ if(RUN_GIT_HASH_SCRIPT)
         OUTPUT_STRIP_TRAILING_WHITESPACE
     )
 
-    set(CONTENT "#define VEX_VERSION \"v${PROJECT_VERSION}-${GIT_HASH}\"\n")
+    set(CONTENT "#define ${VERSION_DEFINE_NAME} \"v${PROJECT_VERSION}-${GIT_HASH}\"\n")
 
     if(EXISTS ${OUTPUT_FILE})
         file(READ ${OUTPUT_FILE} OLD_CONTENT)
@@ -26,7 +26,9 @@ else()
     add_custom_target(git_hash ALL
         COMMAND ${CMAKE_COMMAND}
             -DRUN_GIT_HASH_SCRIPT=ON
+            -DPROJECT_NAME=${PROJECT_NAME}
             -DPROJECT_VERSION=${PROJECT_VERSION}
+            -DVERSION_DEFINE_NAME=${VERSION_DEFINE_NAME}
             -DOUTPUT_FILE=${CMAKE_BINARY_DIR}/git_version.h
             -P ${CMAKE_CURRENT_LIST_FILE}
         BYPRODUCTS ${CMAKE_BINARY_DIR}/git_version.h

@@ -1,9 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
-project(vex VERSION 0.00 LANGUAGES C CXX)
+project(Vex VERSION 0.00 LANGUAGES C CXX)
 
 file(WRITE ${CMAKE_BINARY_DIR}/.gitignore "*\n")
-
-include(cmake/GitHash.cmake)
 
 option(BUILD_STATIC "Fetch dependencies if not found locally" OFF)
 
@@ -11,6 +9,8 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(SDL_TESTS OFF CACHE BOOL "" FORCE)
 set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
 
+set(VERSION_DEFINE_NAME "VEX_VERSION")
+include(cmake/GitHash.cmake)
 include(cmake/Font.cmake)
 include(cmake/GetSubmodules.cmake)
 include(cmake/FindOrFetch.cmake)
