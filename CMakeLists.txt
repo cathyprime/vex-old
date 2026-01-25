@@ -4,6 +4,7 @@ project(Vex VERSION 0.00 LANGUAGES C CXX)
 file(WRITE ${CMAKE_BINARY_DIR}/.gitignore "*\n")
 
 option(BUILD_STATIC "Fetch dependencies if not found locally" OFF)
+option(VEX_RELEASE_OPTIMIZED "Enable full release optimizations and stripping" OFF)
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(SDL_TESTS OFF CACHE BOOL "" FORCE)
@@ -58,3 +59,31 @@ target_link_libraries(vex PRIVATE
     $<$<PLATFORM_ID:Linux>:dl>
     $<$<PLATFORM_ID:Linux>:m>
 )
+
+if(VEX_RELEASE_OPTIMIZED)
+    message(STATUS "Vex: full release optimizations enabled")
+
+    include(CheckIPOSupported)
+    check_ipo_supported(RESULT ipo_supported)
+    if(ipo_supported)
+        set_target_properties(vex PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION ON
+        )
+    endif()
+
+    if(MSVC)
+        target_compile_options(vex PRIVATE
+            /O2 /DNDEBUG
+        )
+        target_link_options(vex PRIVATE
+            /DEBUG:NONE
+        )
+    else()
+        target_compile_options(vex PRIVATE
+            -O2 -DNDEBUG
+        )
+        target_link_options(vex PRIVATE
+            -s
+        )
+    endif()
+endif()

@@ -24,7 +24,11 @@
     {
       "name": "Configure Vex",
       "displayName": "Build Vex",
-      "binaryDir": "vex-release"
+      "binaryDir": "vex-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "VEX_RELEASE_OPTIMIZED": "ON"
+      }
     }
   ],
   "buildPresets": [
