@@ -1,6 +1,6 @@
 #pragma once
 
-namespace cat {
+namespace vex {
 
     template<typename T, T Sentinel>
     class Optional {

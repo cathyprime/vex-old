@@ -7,7 +7,7 @@
 #include <limits>
 #include "optional.hh"
 
-namespace cat {
+namespace vex {
 
     using CommandID = u32;
 

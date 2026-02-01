@@ -1,9 +1,9 @@
 #include "registry.hh"
 #include <assert.h>
 
-cat::Registry cat::command_registry;
+vex::Registry vex::command_registry;
 
-cat::CommandID cat::Registry::register_command(cat::Command &&cmd)
+vex::CommandID vex::Registry::register_command(vex::Command &&cmd)
 {
     CommandID id = commands.size();
     assert(id != InvalidID && "Too many commands!");
@@ -12,7 +12,7 @@ cat::CommandID cat::Registry::register_command(cat::Command &&cmd)
     return id;
 }
 
-const cat::Command *cat::Registry::find(std::string name)
+const vex::Command *vex::Registry::find(std::string name)
 {
     auto it = name_to_id.find(name);
     if (it == name_to_id.end()) {
@@ -22,7 +22,7 @@ const cat::Command *cat::Registry::find(std::string name)
     }
 }
 
-cat::Registry::MaybeID cat::Registry::find_id(std::string name)
+vex::Registry::MaybeID vex::Registry::find_id(std::string name)
 {
     auto it = name_to_id.find(name);
     if (it == name_to_id.end()) {

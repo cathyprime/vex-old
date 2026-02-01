@@ -39,7 +39,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv)
     unused argv;
     static bool needs_redraw = false;
 
-    cat::command_registry.register_command({
+    vex::command_registry.register_command({
         .name = "hello-world",
         .description = "print hello world in stdout",
         .run = []() {
@@ -122,7 +122,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
             ignore_input = is_command(code);
 
             if (code.key == SDLK_X && code.mod & SDL_KMOD_CTRL) {
-                if (auto cmd = cat::command_registry.find("hello-world")) {
+                if (auto cmd = vex::command_registry.find("hello-world")) {
                     cmd->run();
                 }
             }
