@@ -1,19 +1,18 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <SDL3/SDL.h>
-#include <SDL3/SDL_log.h>
-#include <SDL3/SDL_init.h>
-#include <SDL3/SDL_video.h>
-#include <SDL3/SDL_render.h>
-#include <SDL3/SDL_events.h>
-#include <SDL3/SDL_keyboard.h>
+// this file shouldn't have any includes for sdl3/stl except SDL_main.h
+// everything else should be done inside other modules
 
-#include "sdl_wrappers.hh"
-#include "input.hh"
-#include "registry.hh"
-#include "display.hh"
-#include <git_version.h>
+#include <SDL3/SDL_log.h>
+#include <SDL3/SDL_pixels.h>
+#include <SDL3/SDL_rect.h>
+#include <cstdlib>
+#include <new>
+#include <typeinfo>
+
+import vex.types;
+import vex.sdl_wrappers;
+import vex.input;
+import vex.registry;
+import vex.display;
 
 char buffer[1024];
 usize buffer_idx = 0;

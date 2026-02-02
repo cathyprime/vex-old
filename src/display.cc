@@ -1,13 +1,10 @@
-#include "display.hh"
-#include "text.hh"
+module;
+#include <Prelude>
+export module vex.display;
 
-#include <SDL3/SDL_rect.h>
-#include <SDL3/SDL_video.h>
-#include <SDL3/SDL_render.h>
-#include <SDL3_ttf/SDL_ttf.h>
-
-Window *display::window{};
-Renderer *display::renderer{};
+import vex.types;
+import vex.sdl_wrappers;
+import vex.text;
 
 static char *current_buffer;
 
@@ -26,21 +23,37 @@ struct Layout {
     }
 };
 
-static inline void render_statusline(const Layout &layout_info)
+static inline void render_statusline(const Layout &layout_info, Renderer *renderer)
 {
     SDL_FRect statusline_rect;
     SDL_RectToFRect(&layout_info.status_line, &statusline_rect);
-    SDL_SetRenderDrawColor(display::renderer->sdl, 0xf1, 0xd5, 0xd0, 255);
-    SDL_RenderFillRect(display::renderer->sdl, &statusline_rect);
+    SDL_SetRenderDrawColor(renderer->sdl, 0xf1, 0xd5, 0xd0, 255);
+    SDL_RenderFillRect(renderer->sdl, &statusline_rect);
 }
 
-static inline void render_echo_area(const Layout &layout_info)
+static inline void render_echo_area(const Layout &layout_info, Renderer *renderer)
 {
     SDL_FRect echo_rect;
     SDL_RectToFRect(&layout_info.echo_area, &echo_rect);
-    SDL_SetRenderDrawColor(display::renderer->sdl, 0xff, 0xff, 0xff, 255);
-    SDL_RenderFillRect(display::renderer->sdl, &echo_rect);
+    SDL_SetRenderDrawColor(renderer->sdl, 0xff, 0xff, 0xff, 255);
+    SDL_RenderFillRect(renderer->sdl, &echo_rect);
 }
+
+export namespace display {
+    extern Window *window;
+    extern Renderer *renderer;
+
+    constexpr s32 start_width = 800;
+    constexpr s32 start_height = 600;
+
+    void init();
+    void update(char *buffer);
+    void present();
+    void quit();
+}
+
+Window *display::window{};
+Renderer *display::renderer{};
 
 void display::init()
 {
@@ -89,8 +102,8 @@ void display::present()
         SDL_RenderFillRect(display::renderer->sdl, &cursor);
     }
 
-    render_statusline(layout_info);
-    render_echo_area(layout_info);
+    render_statusline(layout_info, display::renderer);
+    render_echo_area(layout_info, display::renderer);
 
     text::print_line("vex :: *scratch*", layout_info.status_line.x + 5, layout_info.status_line.y);
 

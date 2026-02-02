@@ -1,5 +1,38 @@
-#include "registry.hh"
-#include <assert.h>
+module;
+#include <Prelude>
+export module vex.registry;
+
+import vex.types;
+import vex.optional;
+
+export namespace vex {
+
+    using CommandID = u32;
+
+    struct Command {
+        std::string name;
+        std::string description;
+        std::function<void()> run;
+    };
+
+    struct Registry {
+
+        constexpr static CommandID InvalidID = std::numeric_limits<CommandID>::max();
+
+        CommandID register_command(Command &&cmd);
+        const Command *find(std::string name);
+
+        using MaybeID = Optional<CommandID, InvalidID>;
+        MaybeID find_id(std::string name);
+
+    private:
+        std::vector<Command> commands;
+        std::unordered_map<std::string, CommandID> name_to_id;
+    };
+
+    extern Registry command_registry;
+
+}
 
 vex::Registry vex::command_registry;
 

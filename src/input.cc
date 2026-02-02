@@ -1,7 +1,17 @@
-#include "input.hh"
-#include <SDL3/SDL_log.h>
-#include <SDL3/SDL_keycode.h>
-#include <stdio.h>
+module;
+#include <Prelude>
+export module vex.input;
+
+import vex.types;
+
+export struct Keycode {
+    SDL_Keycode key{};
+    SDL_Keymod mod{};
+
+    void print() const;
+};
+
+export bool is_command(Keycode &kc);
 
 void Keycode::print() const
 {

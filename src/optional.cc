@@ -1,6 +1,10 @@
-#pragma once
+module;
+#include <Prelude>
+export module vex.optional;
 
-namespace vex {
+import vex.types;
+
+export namespace vex {
 
     template<typename T, T Sentinel>
     class Optional {

@@ -1,10 +1,9 @@
-#include "text.hh"
-#include "display.hh"
-#include "iosevka.h"
-#include <SDL3/SDL.h>
-#include <SDL3/SDL_render.h>
-#include <cstring>
-#include <cstdlib>
+module;
+#include <Prelude>
+#include <iosevka.h>
+export module vex.text;
+
+import vex.types;
 
 constexpr usize texture_size = 512;
 constexpr usize glyph_count = 128;
@@ -22,13 +21,14 @@ static bool is_cached(char32 codepoint)
     return codepoint >= 32 && codepoint < glyph_count - 1;
 }
 
-void text::cfg::init(SDL_Renderer *r)
-{
-    renderer = r;
-    SDL_IOStream *rw = SDL_IOFromConstMem(Iosevka_Regular_ttc, Iosevka_Regular_ttc_len);
-    TTF_Font *font = TTF_OpenFontIO(rw, true, 18);
-    if (font) {
-        text::cfg::use_font(font);
+export namespace text {
+    void print_line(const char *text, s32 x, s32 y, SDL_Color color = {0, 0, 0, 255});
+    TTF_Font *get_font();
+
+    namespace cfg {
+        void init(SDL_Renderer *renderer);
+        void use_font(TTF_Font *font);
+        void cleanup();
     }
 }
 
@@ -72,6 +72,16 @@ void text::cfg::use_font(TTF_Font *font)
         glyphs[i] = dest;
         dest.x += dest.w;
         SDL_DestroySurface(glyph);
+    }
+}
+
+void text::cfg::init(SDL_Renderer *r)
+{
+    renderer = r;
+    SDL_IOStream *rw = SDL_IOFromConstMem(Iosevka_Regular_ttc, Iosevka_Regular_ttc_len);
+    TTF_Font *font = TTF_OpenFontIO(rw, true, 18);
+    if (font) {
+        text::cfg::use_font(font);
     }
 }
 
@@ -146,3 +156,4 @@ TTF_Font *text::get_font()
 {
     return active_font;
 }
+

@@ -1,10 +1,10 @@
-#pragma once
+module;
+#include <Prelude>
+export module vex.sdl_wrappers;
 
-#include <SDL3/SDL_log.h>
-#include <SDL3/SDL_video.h>
-#include <SDL3/SDL_render.h>
+import vex.types;
 
-struct Window {
+export struct Window {
     SDL_Window *sdl{};
 
     Window (const char *title, s32 w, s32 h, SDL_WindowFlags flags) {
@@ -23,7 +23,7 @@ struct Window {
     }
 };
 
-struct Renderer {
+export struct Renderer {
     SDL_Renderer *sdl{};
 
 #ifdef _WIN32
