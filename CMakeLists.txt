@@ -32,9 +32,13 @@ set(SOURCES
 set_source_files_properties(vendor/cat_arena/cat_arena.hh PROPERTIES
     LANGUAGE CXX
     COMPILE_DEFINITIONS "CAT_ARENA_IMPL"
-    COMPILE_FLAGS "-Wno-pragma-once-outside-header"
     CXX_SCAN_FOR_MODULES OFF
 )
+
+if (NOT MSVC)
+    set_source_files_properties(vendor/cat_arena/cat_arena.hh PROPERTIES
+	COMPILE_FLAGS "-Wno-pragma-once-outside-header")
+endif()
 
 set_source_files_properties("${GENERATED_FONT_C}" PROPERTIES
     LANGUAGE C
@@ -61,24 +65,25 @@ set_target_properties(vex PROPERTIES
     CXX_SCAN_FOR_MODULES ON
 )
 
-target_compile_options(vex PRIVATE
-    $<$<CXX_COMPILER_ID:MSVC>:/W4>
-    $<$<CXX_COMPILER_ID:Clang>:-Wall -Wextra>
-    $<$<CXX_COMPILER_ID:GNU>:-Wall -Wextra>
-)
-
 if(NOT MSVC)
-    target_compile_options(vex PRIVATE $<$<CONFIG:Release>:-O2>)
+    target_compile_options(vex PRIVATE
+	    $<$<CONFIG:Release>:-O2>
+	    -Wall
+		-Wextra
+	  )
+else()
+   target_compile_options(vex PRIVATE /W4)
 endif()
 
 target_link_libraries(vex PRIVATE
     prelude
     SDL3::SDL3
     SDL3_ttf::SDL3_ttf
-    $<$<PLATFORM_ID:Linux>:pthread>
-    $<$<PLATFORM_ID:Linux>:dl>
-    $<$<PLATFORM_ID:Linux>:m>
 )
+
+if (UNIX)
+    target_link_libraries(vex PRIVATE pthread dl m)
+endif()
 
 if(VEX_RELEASE_OPTIMIZED)
     message(STATUS "Vex: full release optimizations enabled")
