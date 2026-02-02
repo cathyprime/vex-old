@@ -1,5 +1,5 @@
 module;
-#include <Prelude>
+#include <prelude.hh>
 export module vex.types;
 
 export typedef uint8_t u8;

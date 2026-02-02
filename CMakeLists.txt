@@ -18,15 +18,14 @@ include(cmake/GetSubmodules.cmake)
 include(cmake/FindOrFetch.cmake)
 find_or_fetch(SDL3 vendor/SDL https://github.com/libsdl-org/SDL.git main)
 find_or_fetch(SDL3_ttf vendor/SDL_ttf https://github.com/libsdl-org/SDL_ttf.git main)
-include(cmake/prelude.cmake)
 
 file(GLOB MODULE_SOURCES CONFIGURE_DEPENDS "src/*.cc")
 list(REMOVE_ITEM MODULE_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cc")
 
 set(SOURCES
-    "src/main.cc"
-    "${GENERATED_FONT_C}"
-    "vendor/cat_arena/cat_arena.hh"
+    src/main.cc
+    ${GENERATED_FONT_C}
+    vendor/cat_arena/cat_arena.hh
 )
 
 set_source_files_properties(vendor/cat_arena/cat_arena.hh PROPERTIES
@@ -54,7 +53,7 @@ target_sources(vex
 add_dependencies(vex font git_hash)
 
 target_include_directories(vex PRIVATE
-    resources/include
+    include
     vendor/cat_arena
     ${CMAKE_BINARY_DIR}
 )
@@ -76,7 +75,6 @@ else()
 endif()
 
 target_link_libraries(vex PRIVATE
-    prelude
     SDL3::SDL3
     SDL3_ttf::SDL3_ttf
 )

@@ -1,5 +1,5 @@
 module;
-#include <Prelude>
+#include <prelude.hh>
 export module vex.display;
 
 import vex.types;

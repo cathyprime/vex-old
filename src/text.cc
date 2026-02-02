@@ -1,5 +1,5 @@
 module;
-#include <Prelude>
+#include <prelude.hh>
 #include <iosevka.h>
 export module vex.text;
 
