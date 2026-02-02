@@ -149,27 +149,3 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result)
     unused result;
     display::quit();
 }
-
-// int main()
-// {
-//
-//     while (!quit) {
-//         SDL_Event event = {};
-//
-//         bool ignore_input = false;
-//         Keycode code;
-//
-//         if (SDL_WaitEventTimeout(&event, 16)) {
-//         } else {
-//         }
-//
-//         if (needs_redraw) {
-//             display::update(buffer);
-//             needs_redraw = false;
-//         }
-//         display::present();
-//     }
-//
-//     display::quit();
-//     SDL_Quit();
-// }
