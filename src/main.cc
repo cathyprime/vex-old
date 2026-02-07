@@ -1,151 +1,152 @@
-// this file shouldn't have any includes for sdl3/stl except SDL_main.h
+// this file shouldn't have any includes except GLFW/glfw3.h
 // everything else should be done inside other modules
 
-#include <SDL3/SDL_log.h>
-#include <SDL3/SDL_pixels.h>
-#include <SDL3/SDL_rect.h>
 #include <cstdlib>
+#include <cstring>
+#include <cstdio>
+#include <cassert>
 #include <new>
 #include <typeinfo>
+#include <GLFW/glfw3.h>
 
 import vex.types;
-import vex.sdl_wrappers;
-import vex.input;
+// import vex.sdl_wrappers;
+// import vex.input;
 import vex.registry;
-import vex.display;
+// import vex.display;
 
 char buffer[1024];
 usize buffer_idx = 0;
+bool needs_redraw = false;
+static bool ignore_input = false;
 
-#define SDL_MAIN_USE_CALLBACKS
-#include <SDL3/SDL_main.h>
-
-#define unused (void)
-
-template<typename T>
-T check_sdl(T arg)
+int codepoint_to_str(unsigned int utf, char *out)
 {
-    if (!arg) {
-        SDL_Log("SDL Error: %s\n", SDL_GetError());
-        exit(1);
+    if (!out) return 0;
+
+    if (utf <= 0x7F) {
+        // Plain ASCII
+        out[0] = (char) utf;
+        out[1] = 0;
+        return 1;
     }
-    return arg;
+
+    if (utf <= 0x07FF) {
+        // 2-byte ubufnicode
+        out[0] = (char) (((utf >> 6) & 0x1F) | 0xC0);
+        out[1] = (char) (((utf >> 0) & 0x3F) | 0x80);
+        out[2] = 0;
+        return 2;
+    }
+
+    if (utf <= 0xFFFF) {
+        // 3-byte unicode
+        out[0] = (char) (((utf >> 12) & 0x0F) | 0xE0);
+        out[1] = (char) (((utf >>  6) & 0x3F) | 0x80);
+        out[2] = (char) (((utf >>  0) & 0x3F) | 0x80);
+        out[3] = 0;
+        return 3;
+    }
+
+    if (utf <= 0x10FFFF) {
+        // 4-byte unicode
+        out[0] = (char) (((utf >> 18) & 0x07) | 0xF0);
+        out[1] = (char) (((utf >> 12) & 0x3F) | 0x80);
+        out[2] = (char) (((utf >>  6) & 0x3F) | 0x80);
+        out[3] = (char) (((utf >>  0) & 0x3F) | 0x80);
+        out[4] = 0;
+        return 4;
+    }
+
+    // error - use replacement character
+    out[0] = (char) 0xEF;
+    out[1] = (char) 0xBF;
+    out[2] = (char) 0xBD;
+    out[3] = 0;
+    return 0;
 }
 
-SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv)
+void print_emacs_key(unsigned int codepoint, int mods)
 {
-    unused argc;
-    unused argv;
-    static bool needs_redraw = false;
+    if (mods & GLFW_MOD_CONTROL) printf("C-");
+    if (mods & GLFW_MOD_ALT) printf("M-");
+    if (mods & GLFW_MOD_SUPER) printf("s-");
+
+    char buf[5];
+    assert(codepoint_to_str(codepoint, buf) != 0);
+    printf("%s\n", buf);
+}
+
+void char_mod_callback(GLFWwindow *window, unsigned int codepoint, int mods)
+{
+    print_emacs_key(codepoint, mods);
+
+    (void) window;
+
+    if (codepoint == GLFW_KEY_X && (mods & GLFW_MOD_CONTROL)) {
+        if (auto cmd = vex::command_registry.find("hello-world")) {
+            cmd->run();
+        }
+    }
+}
+
+static void framebuffer_size_callback(GLFWwindow *window, int width, int height)
+{
+    (void)window;
+    (void)width;
+    (void)height;
+    needs_redraw = true;
+}
+
+int main(int argc, char **argv)
+{
+    (void) argc;
+    (void) argv;
 
     vex::command_registry.register_command({
         .name = "hello-world",
         .description = "print hello world in stdout",
         .run = []() {
-            SDL_Log("Hello, World!");
+            printf("Hello, World!\n");
         }
     });
 
     memset(buffer, 0, 1024);
 
-    check_sdl(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS));
-
-    display::init();
-    *appstate = &needs_redraw;
-    return SDL_APP_CONTINUE;
-}
-
-SDL_AppResult SDL_AppIterate(void *appstate)
-{
-    bool *needs_redraw = static_cast<bool*>(appstate);
-
-    if (*needs_redraw) {
-        display::update(buffer);
-        *needs_redraw = false;
+    if (!glfwInit()) {
+        return -1;
     }
 
-    display::present();
-    return SDL_APP_CONTINUE;
-}
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
-{
-    static bool ignore_input;
-    Keycode code;
-
-    bool *needs_redraw = static_cast<bool*>(appstate);
-    switch (event->type) {
-        case SDL_EVENT_WINDOW_SHOWN:
-        case SDL_EVENT_WINDOW_EXPOSED:
-        case SDL_EVENT_WINDOW_RESIZED:
-        case SDL_EVENT_WINDOW_MOVED:
-        case SDL_EVENT_WINDOW_RESTORED:
-
-        // case SDL_EVENT_WINDOW_SHOWN:
-        case SDL_EVENT_WINDOW_HIDDEN:
-        // case SDL_EVENT_WINDOW_EXPOSED:
-        // case SDL_EVENT_WINDOW_MOVED:
-        // case SDL_EVENT_WINDOW_RESIZED:
-        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
-        case SDL_EVENT_WINDOW_METAL_VIEW_RESIZED:
-        case SDL_EVENT_WINDOW_MINIMIZED:
-        case SDL_EVENT_WINDOW_MAXIMIZED:
-        // case SDL_EVENT_WINDOW_RESTORED:
-        case SDL_EVENT_WINDOW_MOUSE_ENTER:
-        case SDL_EVENT_WINDOW_MOUSE_LEAVE:
-        case SDL_EVENT_WINDOW_FOCUS_GAINED:
-        case SDL_EVENT_WINDOW_FOCUS_LOST:
-        case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-        case SDL_EVENT_WINDOW_HIT_TEST:
-        case SDL_EVENT_WINDOW_ICCPROF_CHANGED:
-        case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
-        case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
-        case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
-        case SDL_EVENT_WINDOW_OCCLUDED:
-        case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
-        case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
-        case SDL_EVENT_WINDOW_DESTROYED:
-        case SDL_EVENT_WINDOW_HDR_STATE_CHANGED:
-            *needs_redraw = true;
-            break;
-
-        case SDL_EVENT_QUIT:
-            return SDL_APP_SUCCESS;
-
-        case SDL_EVENT_KEY_DOWN: {
-            ignore_input = false;
-            *needs_redraw = true;
-            SDL_KeyboardEvent *ke = &event->key;
-            code.key = ke->key;
-            code.mod = ke->mod;
-            ignore_input = is_command(code);
-
-            if (code.key == SDLK_X && code.mod & SDL_KMOD_CTRL) {
-                if (auto cmd = vex::command_registry.find("hello-world")) {
-                    cmd->run();
-                }
-            }
-
-            if (ignore_input) code.print();
-        } break;
-
-        case SDL_EVENT_TEXT_INPUT: {
-            if (ignore_input) {
-                ignore_input = false;
-                break;
-            }
-            strcpy(&buffer[buffer_idx], event->text.text);
-            buffer_idx += strlen(event->text.text);
-            *needs_redraw = true;
-        } break;
+    GLFWwindow *window = glfwCreateWindow(800, 600, "vex", nullptr, nullptr);
+    if (!window) {
+        glfwTerminate();
+        return -1;
     }
 
-    return SDL_APP_CONTINUE;
-}
+    glfwMakeContextCurrent(window);
+    glfwSetCharModsCallback(window, char_mod_callback);
+    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
-void SDL_AppQuit(void *appstate, SDL_AppResult result)
-{
-    unused appstate;
-    unused result;
-    display::quit();
+    // display::init();
+    needs_redraw = true;
+
+    // Main loop
+    while (!glfwWindowShouldClose(window)) {
+        if (needs_redraw) {
+            // display::update(buffer);
+            needs_redraw = false;
+        }
+
+        // display::present();
+        glfwSwapBuffers(window);
+        glfwPollEvents();
+    }
+
+    // display::quit();
+    glfwTerminate();
+    return 0;
 }
