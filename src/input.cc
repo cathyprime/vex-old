@@ -9,7 +9,7 @@ import vex.fatal;
 consteval usize longest_name()
 {
     usize sz = 0;
-    #define X(ugh, name) sz = std::max(sz, sizeof(#name));
+    #define X(ignore, name) sz = std::max(sz, sizeof(#name));
     #include "key_mapping.txt"
     #undef X
     return sz;
@@ -20,8 +20,8 @@ using KeycodeStr = vex::Fixed_String<StrSize>;
 
 export namespace vex::input {
     enum class Key : u16 {
-        #define X(key) key = GLFW_KEY_##key,
-        #include "special_keys.txt"
+        #define X(key, ignore) key = GLFW_KEY_##key,
+        #include "key_mapping.txt"
         #undef X
     };
 
@@ -37,24 +37,11 @@ export namespace vex::input {
     };
 }
 
-constexpr vex::input::Key valid_keys[] = {
-#define X(key) vex::input::Key::key,
-    #include "special_keys.txt"
-    #undef X
-};
-
-constexpr bool is_valid_key(u16 value)
-{
-    for (vex::input::Key k : valid_keys)
-    if (static_cast<u16>(k) == value) return true;
-    return false;
-}
-
 constexpr const char *get_keycode_name(vex::input::Key keycode)
 {
     const char *buffer;
     switch (static_cast<u16>(keycode)) {
-        #define X(label, name) case label: buffer = #name; break;
+        #define X(label, name) case GLFW_KEY_##label: buffer = #name; break;
         #include "key_mapping.txt"
         #undef X
         default: buffer = "";
@@ -78,7 +65,12 @@ void vex::input::init(GLFWwindow *window)
         if (key < 0) return;
 
         vex::input::Keycode kc {};
-        kc.codepoint = static_cast<vex::input::Key>(key);
+        switch (key) {
+            #define X(label, name) case GLFW_KEY_##label: kc.codepoint = static_cast<vex::input::Key>(key); break;
+            #include "key_mapping.txt"
+            #undef X
+            default: return;
+        }
         kc.mods = mods;
         kc.print();
     });
@@ -98,22 +90,16 @@ KeycodeStr vex::input::Keycode::str() const
     if (mods & GLFW_MOD_ALT)     buffer.push("M-");
     if (mods & GLFW_MOD_SUPER)   buffer.push("s-");
 
-    bool ok = true;
     std::visit(vex::lambda_overload {
         [&](const u32 &codepoint) -> void {
             usize size = vex::utils::codepoint_to_str(codepoint, buffer.data_mut() + buffer.size());
             buffer.size_mut() += size;
         },
-        [&](const vex::input::Key &keycode)   -> void {
-            if (!is_valid_key((u16)keycode)) {
-                ok = false;
-                return;
-            }
+        [&](const vex::input::Key &keycode) -> void {
             buffer.push(get_keycode_name(keycode));
         }
     }, codepoint);
 
-    if (!ok) buffer.clear();
     return buffer;
 }
 
