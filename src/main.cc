@@ -5,12 +5,14 @@
 #include <cstring>
 #include <print>
 #include <cassert>
+#include <cstring>
 #include <new>
 #include <typeinfo>
 #include <GLFW/glfw3.h>
+#include <sstream>
 
 import vex.types;
-// import vex.input;
+import vex.input;
 import vex.registry;
 import vex.utils;
 import vex.fatal;
@@ -19,20 +21,8 @@ import vex.fatal;
 char buffer[1024];
 usize buffer_idx = 0;
 bool needs_redraw = false;
-static bool ignore_input = false;
 
-void char_mod_callback(GLFWwindow*, unsigned int codepoint, int mods)
-{
-    vex::utils::print_emacs_key(codepoint, mods);
-
-    if (codepoint == GLFW_KEY_X && (mods & GLFW_MOD_CONTROL)) {
-        if (auto cmd = vex::registry::commands.find("hello-world")) {
-            cmd->run();
-        }
-    }
-}
-
-void framebuffer_size_callback(GLFWwindow *window, int width, int height)
+void framebuffer_size_callback(GLFWwindow *window, s32 width, s32 height)
 {
     (void)window;
     (void)width;
@@ -40,13 +30,12 @@ void framebuffer_size_callback(GLFWwindow *window, int width, int height)
     needs_redraw = true;
 }
 
-int main(int argc, char **argv)
+s32 main(s32 argc, char **argv)
 {
     (void) argc;
     (void) argv;
 
     vex::fatal::init();
-
     vex::registry::commands.register_command({
         .name = "hello-world",
         .description = "print hello world in stdout",
@@ -64,8 +53,8 @@ int main(int argc, char **argv)
 
     GLFWwindow *window = vex::fatal::assert_true(glfwCreateWindow(800, 600, "vex", nullptr, nullptr));
 
+    vex::input::init(window);
     glfwMakeContextCurrent(window);
-    glfwSetCharModsCallback(window, char_mod_callback);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
     // display::init();
