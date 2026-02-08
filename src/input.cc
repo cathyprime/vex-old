@@ -1,8 +1,11 @@
 module;
-#include <prelude.hh>
+#include <print>
+#include <variant>
+#include <GLFW/glfw3.h>
 export module vex.input;
 
 import vex.types;
+import vex.fixed_string;
 import vex.utils;
 import vex.fatal;
 

@@ -1,5 +1,7 @@
 module;
-#include <prelude.hh>
+#include <string>
+#include <cassert>
+#include <functional>
 export module vex.registry;
 
 import vex.types;

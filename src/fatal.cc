@@ -1,8 +1,8 @@
 module;
-#include <GLFW/glfw3.h>
-#include <exception>
 #include <print>
 #include <concepts>
+#include <exception>
+#include <GLFW/glfw3.h>
 export module vex.fatal;
 
 template<typename T>

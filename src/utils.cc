@@ -1,7 +1,3 @@
-module;
-#include <prelude.hh>
-#include <print>
-#include <sstream>
 export module vex.utils;
 import vex.fatal;
 import vex.types;
