@@ -1,63 +1,113 @@
 module;
-#include <prelude.hh>
+#include <print>
+#include <variant>
+#include <GLFW/glfw3.h>
 export module vex.input;
 
 import vex.types;
+import vex.fixed_string;
+import vex.utils;
+import vex.fatal;
 
-export struct Keycode {
-    SDL_Keycode key{};
-    SDL_Keymod mod{};
-
-    void print() const;
-};
-
-export bool is_command(Keycode &kc);
-
-void Keycode::print() const
+consteval usize longest_name()
 {
-    char buf[20];
-    s32 pos = 0;
-
-    if (mod & SDL_KMOD_CTRL)  pos += snprintf(buf + pos, sizeof(buf) - pos, "C-");
-    if (mod & SDL_KMOD_ALT)   pos += snprintf(buf + pos, sizeof(buf) - pos, "M-");
-    if (mod & SDL_KMOD_SHIFT) pos += snprintf(buf + pos, sizeof(buf) - pos, "S-");
-
-    if (key >= SDLK_A && key <= SDLK_Z) {
-        pos += snprintf(buf + pos, sizeof(buf) - pos, "%c", static_cast<char>(key));
-    } else if (key >= SDLK_0 && key <= SDLK_9) {
-        pos += snprintf(buf + pos, sizeof(buf) - pos, "%c", static_cast<char>(key));
-    } else {
-        switch (key) {
-            case SDLK_RETURN:      pos += snprintf(buf + pos, sizeof(buf) - pos, "RET"); break;
-            case SDLK_ESCAPE:      pos += snprintf(buf + pos, sizeof(buf) - pos, "ESC"); break;
-            case SDLK_BACKSPACE:   pos += snprintf(buf + pos, sizeof(buf) - pos, "BS"); break;
-            case SDLK_TAB:         pos += snprintf(buf + pos, sizeof(buf) - pos, "TAB"); break;
-            case SDLK_SPACE:       pos += snprintf(buf + pos, sizeof(buf) - pos, "SPC"); break;
-            case SDLK_UP:          pos += snprintf(buf + pos, sizeof(buf) - pos, "UP"); break;
-            case SDLK_DOWN:        pos += snprintf(buf + pos, sizeof(buf) - pos, "DOWN"); break;
-            case SDLK_LEFT:        pos += snprintf(buf + pos, sizeof(buf) - pos, "LEFT"); break;
-            case SDLK_RIGHT:       pos += snprintf(buf + pos, sizeof(buf) - pos, "RIGHT"); break;
-            default:               pos += snprintf(buf + pos, sizeof(buf) - pos, "UNK"); break;
-        }
-    }
-
-    SDL_Log("%s", buf);
+    usize sz = 0;
+    #define X(ignore, name) sz = std::max(sz, sizeof(#name));
+    #include "key_mapping.txt"
+    #undef X
+    return sz;
 }
 
-bool is_command(Keycode &kc)
-{
-    if (kc.mod & SDL_KMOD_CTRL) return true;
-    if (kc.mod & SDL_KMOD_ALT)  return true;
+constexpr usize StrSize = sizeof("C-M-s-") + longest_name();
+using KeycodeStr = vex::Fixed_String<StrSize>;
 
-    switch (kc.key) {
-        case SDLK_RETURN:
-        case SDLK_ESCAPE:
-        case SDLK_BACKSPACE:
-        case SDLK_UP:
-        case SDLK_DOWN:
-        case SDLK_LEFT:
-        case SDLK_RIGHT: return true;
+export namespace vex::input {
+    enum class Key : u16 {
+        #define X(key, ignore) key = GLFW_KEY_##key,
+        #include "key_mapping.txt"
+        #undef X
+    };
+
+    void init(GLFWwindow *window);
+
+    struct Keycode {
+        Variant<u32, Key> codepoint{};
+        s32 mods {};
+
+        KeycodeStr str() const;
+        void print() const;
+        static Keycode from_string(SV view);
+    };
+}
+
+constexpr const char *get_keycode_name(vex::input::Key keycode)
+{
+    const char *buffer;
+    switch (static_cast<u16>(keycode)) {
+        #define X(label, name) case GLFW_KEY_##label: buffer = #name; break;
+        #include "key_mapping.txt"
+        #undef X
+        default: buffer = "";
     }
 
-    return false;
+    return buffer;
+}
+
+void vex::input::init(GLFWwindow *window)
+{
+    glfwSetCharModsCallback(window, +[](GLFWwindow*, u32 codepoint, s32 mods) -> void {
+        vex::input::Keycode kc {};
+        kc.codepoint = codepoint;
+        kc.mods = mods;
+        kc.print();
+    });
+    glfwSetKeyCallback(window, +[](GLFWwindow*, s32 key, s32 scancode, s32 action, s32 mods) -> void {
+        (void) scancode;
+        if (action == GLFW_RELEASE) return;
+
+        if (key < 0) return;
+
+        vex::input::Keycode kc {};
+        switch (key) {
+            #define X(label, name) case GLFW_KEY_##label: kc.codepoint = static_cast<vex::input::Key>(key); break;
+            #include "key_mapping.txt"
+            #undef X
+            default: return;
+        }
+        kc.mods = mods;
+        kc.print();
+    });
+}
+
+vex::input::Keycode vex::input::Keycode::from_string(SV view)
+{
+    (void) view;
+    return {};
+}
+
+KeycodeStr vex::input::Keycode::str() const
+{
+    KeycodeStr buffer;
+
+    if (mods & GLFW_MOD_CONTROL) buffer.push("C-");
+    if (mods & GLFW_MOD_ALT)     buffer.push("M-");
+    if (mods & GLFW_MOD_SUPER)   buffer.push("s-");
+
+    std::visit(vex::lambda_overload {
+        [&](const u32 &codepoint) -> void {
+            usize size = vex::utils::codepoint_to_str(codepoint, buffer.data_mut() + buffer.size());
+            buffer.size_mut() += size;
+        },
+        [&](const vex::input::Key &keycode) -> void {
+            buffer.push(get_keycode_name(keycode));
+        }
+    }, codepoint);
+
+    return buffer;
+}
+
+void vex::input::Keycode::print() const
+{
+    auto repr = str();
+    if (repr.size() != 0) std::println("{}", str().cstr());
 }

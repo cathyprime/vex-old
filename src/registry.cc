@@ -1,11 +1,13 @@
 module;
-#include <prelude.hh>
+#include <string>
+#include <cassert>
+#include <functional>
 export module vex.registry;
 
 import vex.types;
 import vex.optional;
 
-export namespace vex {
+export namespace vex::registry {
 
     using CommandID = u32;
 
@@ -30,13 +32,13 @@ export namespace vex {
         std::unordered_map<std::string, CommandID> name_to_id;
     };
 
-    extern Registry command_registry;
+    extern Registry commands;
 
 }
 
-vex::Registry vex::command_registry;
+vex::registry::Registry vex::registry::commands;
 
-vex::CommandID vex::Registry::register_command(vex::Command &&cmd)
+vex::registry::CommandID vex::registry::Registry::register_command(vex::registry::Command &&cmd)
 {
     CommandID id = commands.size();
     assert(id != InvalidID && "Too many commands!");
@@ -45,7 +47,7 @@ vex::CommandID vex::Registry::register_command(vex::Command &&cmd)
     return id;
 }
 
-const vex::Command *vex::Registry::find(std::string name)
+const vex::registry::Command *vex::registry::Registry::find(std::string name)
 {
     auto it = name_to_id.find(name);
     if (it == name_to_id.end()) {
@@ -55,7 +57,7 @@ const vex::Command *vex::Registry::find(std::string name)
     }
 }
 
-vex::Registry::MaybeID vex::Registry::find_id(std::string name)
+vex::registry::Registry::MaybeID vex::registry::Registry::find_id(std::string name)
 {
     auto it = name_to_id.find(name);
     if (it == name_to_id.end()) {

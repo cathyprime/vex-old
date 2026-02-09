@@ -1,5 +1,9 @@
 module;
-#include <prelude.hh>
+#include <string>
+#include <limits>
+#include <variant>
+#include <cstdint>
+#include <cstddef>
 export module vex.types;
 
 export typedef uint8_t u8;
@@ -21,3 +25,19 @@ export typedef char32_t char32;
 
 export typedef float f32;
 export typedef double f64;
+
+// so they can be switched out later without renaming
+export namespace vex {
+    using String = std::string;
+    template<typename... T>
+    using Variant = std::variant<T...>;
+    using SV = std::string_view;
+
+    template<class... Fs>
+    struct lambda_overload : Fs... {
+        using Fs::operator()...;
+    };
+
+    template<class... Fs>
+    lambda_overload(Fs...) -> lambda_overload<Fs...>;
+}
