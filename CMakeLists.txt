@@ -1,18 +1,24 @@
 cmake_minimum_required(VERSION 4.2)
-
 project(Vex VERSION 0.00 LANGUAGES C CXX)
 
 file(WRITE ${CMAKE_BINARY_DIR}/.gitignore "*\n")
-
 option(BUILD_STATIC "Compile statically" OFF)
+
+set(VEX_LINUX_BACKEND "auto" CACHE STRING
+    "Choose the Linux display server backend: auto (detect from session), x11, or wayland")
+set_property(CACHE VEX_LINUX_BACKEND PROPERTY STRINGS auto x11 wayland)
+
+if(NOT VEX_LINUX_BACKEND MATCHES "^(auto|x11|wayland)$")
+    message(FATAL_ERROR
+        "Invalid VEX_LINUX_BACKEND value: '${VEX_LINUX_BACKEND}'\n"
+        "Valid options are: auto, x11, wayland")
+endif()
 
 set(VERSION_DEFINE_NAME "VEX_VERSION")
 include(cmake/GitHash.cmake)
 include(cmake/Font.cmake)
-find_package(glfw3 3.4)
 
 include(FetchContent)
-
 FetchContent_Declare(
     cat_arena
     GIT_REPOSITORY https://codeberg.org/cathy64_t/cat_arena
@@ -20,6 +26,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(cat_arena)
 
+find_package(glfw3 3.4)
 if(NOT glfw3_FOUND)
     message(STATUS "GLFW 3.4 not found, downloading...")
     FetchContent_Declare(
@@ -31,15 +38,6 @@ if(NOT glfw3_FOUND)
 else()
     message(STATUS "Using system GLFW 3.4")
 endif()
-
-file(GLOB MODULE_SOURCES CONFIGURE_DEPENDS "src/*.cc")
-list(REMOVE_ITEM MODULE_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cc")
-
-set(SOURCES
-    src/main.cc
-    ${GENERATED_FONT_C}
-    ${cat_arena_SOURCE_DIR}/cat_arena.hh
-)
 
 set_source_files_properties("${GENERATED_FONT_C}" PROPERTIES
     LANGUAGE C
@@ -55,15 +53,24 @@ set_source_files_properties(${cat_arena_SOURCE_DIR}/cat_arena.hh PROPERTIES
 if (NOT MSVC)
     set_source_files_properties(${cat_arena_SOURCE_DIR}/cat_arena.hh PROPERTIES
 	COMPILE_FLAGS "-Wno-pragma-once-outside-header")
+else()
+    set_source_files_properties(${cat_arena_SOURCE_DIR}/cat_arena.hh PROPERTIES
+    COMPILE_FLAGS "/W0")
 endif()
 
-add_executable(vex ${SOURCES})
+add_executable(vex)
 add_dependencies(vex font git_hash)
 target_sources(vex
-    PUBLIC
+    PRIVATE
+        src/main.cc ${GENERATED_FONT_C} ${cat_arena_SOURCE_DIR}/cat_arena.hh
+    PRIVATE
         FILE_SET CXX_MODULES FILES
-        ${MODULE_SOURCES}
+        src/fatal.cc src/input.cc src/registry.cc src/utils.cc
 )
+
+add_subdirectory(src/types)
+add_subdirectory(src/os)
+target_link_libraries(vex PRIVATE vex_types vex_os_impl)
 
 target_include_directories(vex PRIVATE
     include
