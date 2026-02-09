@@ -1,9 +1,24 @@
-add_library(vex_os_impl INTERFACE)
+add_library(vex_os_impl OBJECT)
+target_sources(vex_os_impl
+    PUBLIC FILE_SET os_layer TYPE CXX_MODULES FILES
+        src/os/os.cc
+)
+set_target_properties(vex_os_impl PROPERTIES
+    CXX_STANDARD 23
+    CXX_STANDARD_REQUIRED ON
+    CXX_SCAN_FOR_MODULES ON
+)
 if (WIN32)
-    target_sources(vex_os_impl INTERFACE src/os/windows.cc)
+    target_sources(vex_os_impl
+        PUBLIC FILE_SET os_layer TYPE CXX_MODULES FILES
+            src/os/windows.cc
+    )
     message(STATUS "Using Windows platform")
 elseif (APPLE)
-    target_sources(vex_os_impl INTERFACE src/os/macos.cc)
+    target_sources(vex_os_impl
+        PUBLIC FILE_SET os_layer TYPE CXX_MODULES FILES
+            src/os/macos.cc
+    )
     message(STATUS "Using macOS platform")
 else() # Linux/Unix
     if (DEFINED ENV{XDG_SESSION_TYPE})
@@ -31,10 +46,16 @@ else() # Linux/Unix
     endif()
 
     if (_backend STREQUAL "wayland")
-        target_sources(vex_os_impl INTERFACE src/os/linux_wayland.cc)
+        target_sources(vex_os_impl
+            PUBLIC FILE_SET os_layer TYPE CXX_MODULES FILES
+                src/os/linux_wayland.cc
+        )
         message(STATUS "Using Linux/Wayland backend")
     elseif (_backend STREQUAL "x11")
-        target_sources(vex_os_impl INTERFACE src/os/linux_x11.cc)
+        target_sources(vex_os_impl
+            PUBLIC FILE_SET os_layer TYPE CXX_MODULES FILES
+                src/os/linux_x11.cc
+        )
         message(STATUS "Using Unix*/X11 backend")
     else()
         message(FATAL_ERROR "Invalid Unix* backend: ${_backend}")

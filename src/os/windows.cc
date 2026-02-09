@@ -1,1 +1,7 @@
-#error NOT YET IMPLEMENTED
+module;
+#include <string>
+module vex.os:platform;
+
+namespace vex::os {
+    std::string plat_name() { return "Windows"; }
+}

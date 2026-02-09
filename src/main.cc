@@ -16,6 +16,7 @@ import vex.input;
 import vex.registry;
 import vex.utils;
 import vex.fatal;
+import vex.os;
 // import vex.display;
 
 char buffer[1024];
@@ -35,6 +36,7 @@ s32 main(s32 argc, char **argv)
     (void) argc;
     (void) argv;
 
+    std::println("{}", vex::os::get_platform_name());
     vex::fatal::init();
     vex::registry::commands.register_command({
         .name = "hello-world",

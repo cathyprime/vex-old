@@ -70,7 +70,7 @@ else()
 endif()
 
 add_executable(vex ${SOURCES})
-add_dependencies(vex font git_hash)
+add_dependencies(vex font git_hash vex_os_impl)
 target_sources(vex
     PUBLIC
         FILE_SET CXX_MODULES FILES
