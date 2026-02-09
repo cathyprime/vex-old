@@ -1,9 +1,7 @@
 cmake_minimum_required(VERSION 4.2)
-
 project(Vex VERSION 0.00 LANGUAGES C CXX)
 
 file(WRITE ${CMAKE_BINARY_DIR}/.gitignore "*\n")
-
 option(BUILD_STATIC "Compile statically" OFF)
 
 set(VEX_LINUX_BACKEND "auto" CACHE STRING
@@ -70,14 +68,14 @@ else()
 endif()
 
 add_executable(vex ${SOURCES})
-add_dependencies(vex font git_hash vex_os_impl)
+add_dependencies(vex font git_hash)
 target_sources(vex
     PUBLIC
         FILE_SET CXX_MODULES FILES
         ${MODULE_SOURCES}
 )
 
-include(cmake/OS.cmake)
+add_subdirectory(src/os)
 target_link_libraries(vex PRIVATE vex_os_impl)
 
 target_include_directories(vex PRIVATE

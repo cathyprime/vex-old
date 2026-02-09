@@ -1,7 +1,8 @@
 add_library(vex_os_impl OBJECT)
+
 target_sources(vex_os_impl
     PUBLIC FILE_SET os_layer TYPE CXX_MODULES FILES
-        src/os/os.cc
+        os.cc
 )
 set_target_properties(vex_os_impl PROPERTIES
     CXX_STANDARD 23
@@ -11,13 +12,13 @@ set_target_properties(vex_os_impl PROPERTIES
 if (WIN32)
     target_sources(vex_os_impl
         PUBLIC FILE_SET os_layer TYPE CXX_MODULES FILES
-            src/os/windows.cc
+            windows.cc
     )
     message(STATUS "Using Windows platform")
 elseif (APPLE)
     target_sources(vex_os_impl
         PUBLIC FILE_SET os_layer TYPE CXX_MODULES FILES
-            src/os/macos.cc
+            macos.cc
     )
     message(STATUS "Using macOS platform")
 else() # Linux/Unix
@@ -48,13 +49,13 @@ else() # Linux/Unix
     if (_backend STREQUAL "wayland")
         target_sources(vex_os_impl
             PUBLIC FILE_SET os_layer TYPE CXX_MODULES FILES
-                src/os/linux_wayland.cc
+                linux_wayland.cc
         )
         message(STATUS "Using Linux/Wayland backend")
     elseif (_backend STREQUAL "x11")
         target_sources(vex_os_impl
             PUBLIC FILE_SET os_layer TYPE CXX_MODULES FILES
-                src/os/linux_x11.cc
+                linux_x11.cc
         )
         message(STATUS "Using Unix*/X11 backend")
     else()
