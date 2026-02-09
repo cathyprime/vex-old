@@ -6,13 +6,21 @@ file(WRITE ${CMAKE_BINARY_DIR}/.gitignore "*\n")
 
 option(BUILD_STATIC "Compile statically" OFF)
 
+set(VEX_LINUX_BACKEND "auto" CACHE STRING
+    "Choose the Linux display server backend: auto (detect from session), x11, or wayland")
+set_property(CACHE VEX_LINUX_BACKEND PROPERTY STRINGS auto x11 wayland)
+
+if(NOT VEX_LINUX_BACKEND MATCHES "^(auto|x11|wayland)$")
+    message(FATAL_ERROR
+        "Invalid VEX_LINUX_BACKEND value: '${VEX_LINUX_BACKEND}'\n"
+        "Valid options are: auto, x11, wayland")
+endif()
+
 set(VERSION_DEFINE_NAME "VEX_VERSION")
 include(cmake/GitHash.cmake)
 include(cmake/Font.cmake)
-find_package(glfw3 3.4)
 
 include(FetchContent)
-
 FetchContent_Declare(
     cat_arena
     GIT_REPOSITORY https://codeberg.org/cathy64_t/cat_arena
@@ -20,6 +28,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(cat_arena)
 
+find_package(glfw3 3.4)
 if(NOT glfw3_FOUND)
     message(STATUS "GLFW 3.4 not found, downloading...")
     FetchContent_Declare(
@@ -55,6 +64,9 @@ set_source_files_properties(${cat_arena_SOURCE_DIR}/cat_arena.hh PROPERTIES
 if (NOT MSVC)
     set_source_files_properties(${cat_arena_SOURCE_DIR}/cat_arena.hh PROPERTIES
 	COMPILE_FLAGS "-Wno-pragma-once-outside-header")
+else()
+    set_source_files_properties(${cat_arena_SOURCE_DIR}/cat_arena.hh PROPERTIES
+    COMPILE_FLAGS "/W0")
 endif()
 
 add_executable(vex ${SOURCES})
@@ -64,6 +76,9 @@ target_sources(vex
         FILE_SET CXX_MODULES FILES
         ${MODULE_SOURCES}
 )
+
+include(cmake/OS.cmake)
+target_link_libraries(vex PRIVATE vex_os_impl)
 
 target_include_directories(vex PRIVATE
     include
