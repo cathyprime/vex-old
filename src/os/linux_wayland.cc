@@ -1,7 +1,9 @@
 module;
 #include <string>
-module vex.os:platform;
+module vex.os;
+import vex.types;
 
-namespace vex::os {
-    std::string plat_name() { return "Linux/Wayland"; }
+std::string vex::os::get_platform_name()
+{
+    return "Linux/Wayland";
 }

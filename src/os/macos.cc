@@ -1,7 +1,9 @@
 module;
 #include <string>
-module vex.os:platform;
+module vex.os;
+import vex.types;
 
-namespace vex::os {
-    std::string plat_name() { return "macOS"; }
+std::string vex::os::get_platform_name()
+{
+    return "macOS";
 }

@@ -1,10 +1,8 @@
 module;
 #include <string>
 export module vex.os;
-export import :platform;
+import vex.types;
 
 export namespace vex::os {
-    std::string get_platform_name() {
-        return plat_name();
-    }
+    std::string get_platform_name();
 }

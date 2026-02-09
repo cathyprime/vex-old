@@ -39,15 +39,6 @@ else()
     message(STATUS "Using system GLFW 3.4")
 endif()
 
-file(GLOB MODULE_SOURCES CONFIGURE_DEPENDS "src/*.cc")
-list(REMOVE_ITEM MODULE_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cc")
-
-set(SOURCES
-    src/main.cc
-    ${GENERATED_FONT_C}
-    ${cat_arena_SOURCE_DIR}/cat_arena.hh
-)
-
 set_source_files_properties("${GENERATED_FONT_C}" PROPERTIES
     LANGUAGE C
     CXX_SCAN_FOR_MODULES OFF
@@ -67,16 +58,19 @@ else()
     COMPILE_FLAGS "/W0")
 endif()
 
-add_executable(vex ${SOURCES})
+add_executable(vex)
 add_dependencies(vex font git_hash)
 target_sources(vex
-    PUBLIC
+    PRIVATE
+        src/main.cc ${GENERATED_FONT_C} ${cat_arena_SOURCE_DIR}/cat_arena.hh
+    PRIVATE
         FILE_SET CXX_MODULES FILES
-        ${MODULE_SOURCES}
+        src/fatal.cc src/input.cc src/registry.cc src/utils.cc
 )
 
+add_subdirectory(src/types)
 add_subdirectory(src/os)
-target_link_libraries(vex PRIVATE vex_os_impl)
+target_link_libraries(vex PRIVATE vex_types vex_os_impl)
 
 target_include_directories(vex PRIVATE
     include
