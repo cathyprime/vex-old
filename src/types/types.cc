@@ -33,9 +33,9 @@ export typedef double f64;
     return static_cast<T>(static_cast<under>(lhs) | static_cast<under>(rhs)); \
 }
 
-#define quick_assign(op, T) constexpr T operator op (T lhs, T rhs) \
+#define quick_assign(op, part, T) constexpr T operator op (T lhs, T rhs) \
 { \
-    lhs = lhs & rhs; \
+    lhs = lhs part rhs; \
     return lhs; \
 }
 
@@ -66,9 +66,9 @@ export namespace vex {
     quick_op(|, KeyMod)
     quick_op(&, KeyMod)
     quick_op(^, KeyMod)
-    quick_assign(|=, KeyMod)
-    quick_assign(&=, KeyMod)
-    quick_assign(^=, KeyMod)
+    quick_assign(|=, |, KeyMod)
+    quick_assign(&=, &, KeyMod)
+    quick_assign(^=, ^, KeyMod)
 
     constexpr bool has(vex::KeyMod mods, vex::KeyMod flag)
     {
