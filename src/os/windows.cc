@@ -1,9 +1,7 @@
-module;
-#include <string>
 module vex.os;
 import vex.types;
 
-std::string vex::os::get_platform_name()
+const char *vex::os::get_platform_name()
 {
     return "Windows";
 }

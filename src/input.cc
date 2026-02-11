@@ -32,7 +32,7 @@ export namespace vex::input {
 
     struct Keycode {
         Variant<u32, Key> codepoint{};
-        s32 mods {};
+        vex::KeyMod mods {};
 
         KeycodeStr str() const;
         void print() const;
@@ -53,16 +53,31 @@ constexpr const char *get_keycode_name(vex::input::Key keycode)
     return buffer;
 }
 
+static bool altgr_state = false;
+
+vex::KeyMod glfw_mod_to_vex(s32 mods)
+{
+    mods &= ~(GLFW_MOD_CAPS_LOCK | GLFW_MOD_NUM_LOCK);
+    vex::KeyMod vex_mod = static_cast<vex::KeyMod>(mods);
+    if (altgr_state) vex_mod |= vex::KeyMod::AltGr;
+    return vex_mod;
+}
+
 void vex::input::init(GLFWwindow *window)
 {
     glfwSetCharModsCallback(window, +[](GLFWwindow*, u32 codepoint, s32 mods) -> void {
         vex::input::Keycode kc {};
         kc.codepoint = codepoint;
-        kc.mods = mods;
+        kc.mods = glfw_mod_to_vex(mods);
         kc.print();
     });
     glfwSetKeyCallback(window, +[](GLFWwindow*, s32 key, s32 scancode, s32 action, s32 mods) -> void {
         (void) scancode;
+        if (key == GLFW_KEY_RIGHT_ALT) {
+            altgr_state = action == GLFW_PRESS;
+            std::println("altgr: {}", altgr_state);
+            return;
+        }
         if (action == GLFW_RELEASE) return;
 
         if (key < 0) return;
@@ -74,7 +89,7 @@ void vex::input::init(GLFWwindow *window)
             #undef X
             default: return;
         }
-        kc.mods = mods;
+        kc.mods = glfw_mod_to_vex(mods);
         kc.print();
     });
 }
@@ -89,9 +104,9 @@ KeycodeStr vex::input::Keycode::str() const
 {
     KeycodeStr buffer;
 
-    if (mods & GLFW_MOD_CONTROL) buffer.push("C-");
-    if (mods & GLFW_MOD_ALT)     buffer.push("M-");
-    if (mods & GLFW_MOD_SUPER)   buffer.push("s-");
+    if (has(mods, vex::KeyMod::Ctrl))  buffer.push("C-");
+    if (has(mods, vex::KeyMod::Alt))   buffer.push("M-");
+    if (has(mods, vex::KeyMod::Super)) buffer.push("s-");
 
     std::visit(vex::lambda_overload {
         [&](const u32 &codepoint) -> void {

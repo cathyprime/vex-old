@@ -4,6 +4,7 @@ module;
 #include <variant>
 #include <cstdint>
 #include <cstddef>
+#include <GLFW/glfw3.h>
 export module vex.types;
 
 export typedef uint8_t u8;
@@ -26,6 +27,18 @@ export typedef char32_t char32;
 export typedef float f32;
 export typedef double f64;
 
+#define quick_op(op, T) constexpr T operator op (T lhs, T rhs) \
+{ \
+    using under = std::underlying_type_t<T>; \
+    return static_cast<T>(static_cast<under>(lhs) | static_cast<under>(rhs)); \
+}
+
+#define quick_assign(op, T) constexpr T operator op (T lhs, T rhs) \
+{ \
+    lhs = lhs & rhs; \
+    return lhs; \
+}
+
 // so they can be switched out later without renaming
 export namespace vex {
     using String = std::string;
@@ -40,4 +53,26 @@ export namespace vex {
 
     template<class... Fs>
     lambda_overload(Fs...) -> lambda_overload<Fs...>;
+
+    enum class KeyMod : s32 {
+        None  = 0,
+        Shift = GLFW_MOD_SHIFT,
+        Ctrl  = GLFW_MOD_CONTROL,
+        Alt   = GLFW_MOD_ALT,
+        Super = GLFW_MOD_SUPER,
+        AltGr = GLFW_MOD_SUPER << 4,
+    };
+
+    quick_op(|, KeyMod)
+    quick_op(&, KeyMod)
+    quick_op(^, KeyMod)
+    quick_assign(|=, KeyMod)
+    quick_assign(&=, KeyMod)
+    quick_assign(^=, KeyMod)
+
+    constexpr bool has(vex::KeyMod mods, vex::KeyMod flag)
+    {
+        using under = std::underlying_type_t<vex::KeyMod>;
+        return static_cast<under>(mods & flag);
+    }
 }
