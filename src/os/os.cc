@@ -6,5 +6,5 @@ export namespace vex::os {
     void deinit() noexcept;
 
     const char *get_platform_name();
-    s32 translate_key(s32 key, s32 mods);
+    s32 translate_key(s32 key, vex::KeyMod mods);
 }
