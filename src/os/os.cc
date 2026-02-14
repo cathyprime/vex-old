@@ -1,3 +1,5 @@
+module;
+#include <GLFW/glfw3.h>
 export module vex.os;
 import vex.types;
 
@@ -6,5 +8,7 @@ export namespace vex::os {
     void deinit() noexcept;
 
     const char *get_platform_name();
-    s32 translate_key(s32 scancode, vex::KeyMod mods);
+
+    typedef void(*char_mods_cb_t)(s32 codepoint, vex::KeyMod mods);
+    void set_char_mods_callback(GLFWwindow *window, char_mods_cb_t f);
 }

@@ -40,63 +40,12 @@ export namespace vex::input {
     };
 }
 
-constexpr const char *get_keycode_name(vex::input::Key keycode)
-{
-    const char *buffer;
-    switch (static_cast<u16>(keycode)) {
-        #define X(label, name) case GLFW_KEY_##label: buffer = #name; break;
-        #include "key_mapping.txt"
-        #undef X
-        default: buffer = "";
-    }
-
-    return buffer;
-}
-
-static bool altgr_state = false;
-
-vex::KeyMod glfw_mod_to_vex(s32 mods)
-{
-    vex::KeyMod vex_mod = vex::KeyMod::None;
-    if (mods & GLFW_MOD_SHIFT)   vex_mod |= vex::KeyMod::Shift;
-    if (mods & GLFW_MOD_CONTROL) vex_mod |= vex::KeyMod::Ctrl;
-    if (mods & GLFW_MOD_ALT)     vex_mod |= vex::KeyMod::Alt;
-    if (mods & GLFW_MOD_SUPER)   vex_mod |= vex::KeyMod::Super;
-    if (altgr_state)             vex_mod |= vex::KeyMod::AltGr;
-    return vex_mod;
-}
-
 void vex::input::init(GLFWwindow *window)
 {
-    glfwSetKeyCallback(window, +[](GLFWwindow*, s32 key, s32 scancode, s32 action, s32 mods) -> void {
-        if (key == GLFW_KEY_RIGHT_ALT) {
-            altgr_state = action == GLFW_PRESS;
-            return;
-        }
-
-        if (action == GLFW_RELEASE) return;
-        if (key < 0) return;
-        switch (key) {
-            case GLFW_KEY_CAPS_LOCK:
-            case GLFW_KEY_SCROLL_LOCK:
-            case GLFW_KEY_LEFT_SHIFT:
-            case GLFW_KEY_LEFT_CONTROL:
-            case GLFW_KEY_LEFT_ALT:
-            case GLFW_KEY_LEFT_SUPER:
-            case GLFW_KEY_RIGHT_SHIFT:
-            case GLFW_KEY_RIGHT_CONTROL:
-            case GLFW_KEY_RIGHT_ALT:
-            case GLFW_KEY_RIGHT_SUPER:
-            case GLFW_KEY_MENU:
-                return;
-            default: break;
-        }
-
+    vex::os::set_char_mods_callback(window, +[](s32 codepoint, vex::KeyMod mods) -> void {
         vex::input::Keycode kc {};
-        vex::KeyMod vex_mods = glfw_mod_to_vex(mods);
-        kc.codepoint = vex::os::translate_key(scancode, vex_mods);
-        vex_mods &= ~(KeyMod::Shift | KeyMod::AltGr);
-        kc.mods = vex_mods;
+        kc.codepoint = codepoint;
+        kc.mods = mods;
         kc.print();
     });
 }

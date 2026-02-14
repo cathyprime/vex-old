@@ -178,26 +178,64 @@ const char *vex::os::get_platform_name()
     return "Linux/Wayland";
 }
 
-s32 vex::os::translate_key(s32 scancode, vex::KeyMod mods)
+static bool altgr_state;
+void vex::os::set_char_mods_callback(GLFWwindow *window, char_mods_cb_t f)
 {
-    vex::fatal::assert_true(ctx, "ctx uninitialized");
-    vex::fatal::assert_true(keymap, "keymap uninitialized");
-    vex::fatal::assert_true(state, "state uninitizlized");
-    xkb_keycode_t xkbkey = scancode + 8;
-    xkb_mod_mask_t depressed = 0;
+    glfwSetWindowUserPointer(window, reinterpret_cast<void*>(f));
+    glfwSetKeyCallback(window, +[](GLFWwindow *win, s32 key, s32 scancode, s32 action, s32 mods) -> void {
+        if (key == GLFW_KEY_RIGHT_ALT) {
+            altgr_state = action == GLFW_PRESS;
+            return;
+        }
 
-    if (has(mods, vex::KeyMod::AltGr) && altgr_index != XKB_MOD_INVALID)
-        depressed |= (1 << altgr_index);
+        if (action == GLFW_RELEASE) return;
+        if (key < 0) return;
+        switch (key) {
+            case GLFW_KEY_CAPS_LOCK:
+            case GLFW_KEY_SCROLL_LOCK:
+            case GLFW_KEY_LEFT_SHIFT:
+            case GLFW_KEY_LEFT_CONTROL:
+            case GLFW_KEY_LEFT_ALT:
+            case GLFW_KEY_LEFT_SUPER:
+            case GLFW_KEY_RIGHT_SHIFT:
+            case GLFW_KEY_RIGHT_CONTROL:
+            case GLFW_KEY_RIGHT_ALT:
+            case GLFW_KEY_RIGHT_SUPER:
+            case GLFW_KEY_MENU:
+                return;
+            default: break;
+        }
 
-    if (has(mods, vex::KeyMod::Shift) && shift_index != XKB_MOD_INVALID)
-        depressed |= (1 << shift_index);
+        vex::KeyMod vex_mods = vex::KeyMod::None;
+        if (mods & GLFW_MOD_SHIFT)   vex_mods |= vex::KeyMod::Shift;
+        if (mods & GLFW_MOD_CONTROL) vex_mods |= vex::KeyMod::Ctrl;
+        if (mods & GLFW_MOD_ALT)     vex_mods |= vex::KeyMod::Alt;
+        if (mods & GLFW_MOD_SUPER)   vex_mods |= vex::KeyMod::Super;
+        if (altgr_state)             vex_mods |= vex::KeyMod::AltGr;
 
-    xkb_mod_mask_t prev_dep = xkb_state_serialize_mods(state, XKB_STATE_MODS_DEPRESSED);
-    xkb_layout_index_t prev_layout = xkb_state_serialize_layout(state, XKB_STATE_LAYOUT_EFFECTIVE);
+        vex::fatal::assert_true(ctx, "ctx uninitialized");
+        vex::fatal::assert_true(keymap, "keymap uninitialized");
+        vex::fatal::assert_true(state, "state uninitizlized");
 
-    xkb_state_update_mask(state, depressed, 0, 0, 0, 0, prev_layout);
-    xkb_keysym_t sym = xkb_state_key_get_one_sym(state, xkbkey);
-    uint32_t unicode = xkb_keysym_to_utf32(sym);
-    xkb_state_update_mask(state, prev_dep, 0, 0, 0, 0, prev_layout);
-    return static_cast<s32>(unicode);
+        xkb_keycode_t xkbkey = scancode + 8;
+        xkb_mod_mask_t depressed = 0;
+
+        if (has(vex_mods, vex::KeyMod::AltGr) && altgr_index != XKB_MOD_INVALID)
+            depressed |= (1 << altgr_index);
+
+        if (has(vex_mods, vex::KeyMod::Shift) && shift_index != XKB_MOD_INVALID)
+            depressed |= (1 << shift_index);
+
+        xkb_mod_mask_t prev_dep = xkb_state_serialize_mods(state, XKB_STATE_MODS_DEPRESSED);
+        xkb_layout_index_t prev_layout = xkb_state_serialize_layout(state, XKB_STATE_LAYOUT_EFFECTIVE);
+
+        xkb_state_update_mask(state, depressed, 0, 0, 0, 0, prev_layout);
+        xkb_keysym_t sym = xkb_state_key_get_one_sym(state, xkbkey);
+        uint32_t unicode = xkb_keysym_to_utf32(sym);
+        xkb_state_update_mask(state, prev_dep, 0, 0, 0, 0, prev_layout);
+
+        auto f = reinterpret_cast<char_mods_cb_t>(glfwGetWindowUserPointer(win));
+        vex_mods &= ~(vex::KeyMod::Shift & vex::KeyMod::AltGr);
+        f(unicode, vex_mods);
+    });
 }
