@@ -27,15 +27,21 @@ export typedef char32_t char32;
 export typedef float f32;
 export typedef double f64;
 
+#define quick_op_unary(op, T) constexpr T operator op (T value) \
+{ \
+    using under = std::underlying_type_t<T>; \
+    return static_cast<T>(~static_cast<under>(value)); \
+}
+
 #define quick_op(op, T) constexpr T operator op (T lhs, T rhs) \
 { \
     using under = std::underlying_type_t<T>; \
-    return static_cast<T>(static_cast<under>(lhs) | static_cast<under>(rhs)); \
+    return static_cast<T>(static_cast<under>(lhs) op static_cast<under>(rhs)); \
 }
 
-#define quick_assign(op, T) constexpr T operator op (T lhs, T rhs) \
+#define quick_assign(op, part, T) constexpr T &operator op (T &lhs, T rhs) \
 { \
-    lhs = lhs & rhs; \
+    lhs = lhs part rhs; \
     return lhs; \
 }
 
@@ -66,13 +72,14 @@ export namespace vex {
     quick_op(|, KeyMod)
     quick_op(&, KeyMod)
     quick_op(^, KeyMod)
-    quick_assign(|=, KeyMod)
-    quick_assign(&=, KeyMod)
-    quick_assign(^=, KeyMod)
+    quick_op_unary(~, KeyMod)
+    quick_assign(|=, |, KeyMod)
+    quick_assign(&=, &, KeyMod)
+    quick_assign(^=, ^, KeyMod)
 
     constexpr bool has(vex::KeyMod mods, vex::KeyMod flag)
     {
         using under = std::underlying_type_t<vex::KeyMod>;
-        return static_cast<under>(mods & flag);
+        return (static_cast<under>(mods) & static_cast<under>(flag)) != 0;
     }
 }

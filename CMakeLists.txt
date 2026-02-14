@@ -65,12 +65,13 @@ target_sources(vex
         src/main.cc ${GENERATED_FONT_C} ${cat_arena_SOURCE_DIR}/cat_arena.hh
     PRIVATE
         FILE_SET CXX_MODULES FILES
-        src/fatal.cc src/input.cc src/registry.cc src/utils.cc
+        src/input.cc src/registry.cc src/utils.cc
 )
 
 add_subdirectory(src/types)
 add_subdirectory(src/os)
-target_link_libraries(vex PRIVATE vex_types vex_os_impl)
+add_subdirectory(src/fatal)
+target_link_libraries(vex PRIVATE vex_types vex_os vex_fatal)
 
 target_include_directories(vex PRIVATE
     include
