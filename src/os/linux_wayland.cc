@@ -123,7 +123,7 @@ bool vex::os::init()
         .options = nullptr
     };
 
-    keymap = xkb_keymap_new_from_names(ctx, &names, XKB_KEYMAP_COMPILE_NO_FLAGS);
+    keymap = xkb_keymap_new_from_names2(ctx, &names, XKB_KEYMAP_FORMAT_TEXT_V2, XKB_KEYMAP_COMPILE_NO_FLAGS);
     if (!keymap) {
         std::println(stderr, "Failed to create XKB keymap");
         xkb_context_unref(ctx);
