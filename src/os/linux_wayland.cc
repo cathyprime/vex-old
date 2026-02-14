@@ -42,10 +42,29 @@ const char *vex::os::get_platform_name()
     return "Linux/Wayland";
 }
 
-s32 vex::os::translate_key(s32 key, s32 mods)
+s32 vex::os::translate_key(s32 key, vex::KeyMod mods)
 {
     xkb_keycode_t xkbkey = glfw_key_to_os(key);
-    // if (mods & GLFW_MOD_SHIFT)
-    // if (mods & GLFW_MOD_SHIFT)
-    return false;
+    xkb_mod_mask_t depressed = 0;
+
+    if (has(mods, vex::KeyMod::AltGr)) {
+        xkb_mod_index_t idx = xkb_keymap_mod_get_index(keymap, XKB_VMOD_NAME_LEVEL3);
+        if (idx != XKB_MOD_INVALID)
+            depressed |= (1 << idx);
+    }
+
+    if (has(mods, vex::KeyMod::Shift)) {
+        xkb_mod_index_t idx = xkb_keymap_mod_get_index(keymap, XKB_MOD_NAME_SHIFT);
+        if (idx != XKB_MOD_INVALID)
+            depressed |= (1 << idx);
+    }
+
+    xkb_mod_mask_t prev_dep = xkb_state_serialize_mods(state, XKB_STATE_MODS_DEPRESSED);
+    xkb_layout_index_t prev_layout = xkb_state_serialize_layout(state, XKB_STATE_LAYOUT_EFFECTIVE);
+
+    xkb_state_update_mask(state, depressed, 0, 0, 0, 0, prev_layout);
+    xkb_keysym_t sym = xkb_state_key_get_one_sym(state, xkbkey);
+    xkb_state_update_mask(state, prev_dep, 0, 0, 0, 0, prev_layout);
+
+    return static_cast<s32>(xkb_keysym_to_utf32(sym));
 }
