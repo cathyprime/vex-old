@@ -36,7 +36,7 @@ s32 main(s32 argc, char **argv)
     (void) argc;
     (void) argv;
 
-    std::println("{}", vex::os::get_platform_name());
+    vex::os::init();
     vex::fatal::init();
     vex::registry::commands.register_command({
         .name = "hello-world",
@@ -74,6 +74,7 @@ s32 main(s32 argc, char **argv)
     }
 
     // display::quit();
+    vex::os::deinit();
     glfwTerminate();
     return 0;
 }

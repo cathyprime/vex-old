@@ -1,6 +1,5 @@
 module;
 #include <print>
-#include <variant>
 #include <GLFW/glfw3.h>
 export module vex.input;
 
@@ -8,6 +7,7 @@ import vex.types;
 import vex.fixed_string;
 import vex.utils;
 import vex.fatal;
+import vex.os;
 
 consteval usize longest_name()
 {
@@ -31,8 +31,8 @@ export namespace vex::input {
     void init(GLFWwindow *window);
 
     struct Keycode {
-        Variant<u32, Key> codepoint{};
-        s32 mods {};
+        s32 codepoint{};
+        vex::KeyMod mods {};
 
         KeycodeStr str() const;
         void print() const;
@@ -40,40 +40,11 @@ export namespace vex::input {
     };
 }
 
-constexpr const char *get_keycode_name(vex::input::Key keycode)
-{
-    const char *buffer;
-    switch (static_cast<u16>(keycode)) {
-        #define X(label, name) case GLFW_KEY_##label: buffer = #name; break;
-        #include "key_mapping.txt"
-        #undef X
-        default: buffer = "";
-    }
-
-    return buffer;
-}
-
 void vex::input::init(GLFWwindow *window)
 {
-    glfwSetCharModsCallback(window, +[](GLFWwindow*, u32 codepoint, s32 mods) -> void {
+    vex::os::set_char_mods_callback(window, +[](s32 codepoint, vex::KeyMod mods) -> void {
         vex::input::Keycode kc {};
         kc.codepoint = codepoint;
-        kc.mods = mods;
-        kc.print();
-    });
-    glfwSetKeyCallback(window, +[](GLFWwindow*, s32 key, s32 scancode, s32 action, s32 mods) -> void {
-        (void) scancode;
-        if (action == GLFW_RELEASE) return;
-
-        if (key < 0) return;
-
-        vex::input::Keycode kc {};
-        switch (key) {
-            #define X(label, name) case GLFW_KEY_##label: kc.codepoint = static_cast<vex::input::Key>(key); break;
-            #include "key_mapping.txt"
-            #undef X
-            default: return;
-        }
         kc.mods = mods;
         kc.print();
     });
@@ -87,27 +58,19 @@ vex::input::Keycode vex::input::Keycode::from_string(SV view)
 
 KeycodeStr vex::input::Keycode::str() const
 {
-    KeycodeStr buffer;
+    KeycodeStr buffer{};
 
-    if (mods & GLFW_MOD_CONTROL) buffer.push("C-");
-    if (mods & GLFW_MOD_ALT)     buffer.push("M-");
-    if (mods & GLFW_MOD_SUPER)   buffer.push("s-");
+    if (has(mods, vex::KeyMod::Ctrl))  buffer.push("C-");
+    if (has(mods, vex::KeyMod::Alt))   buffer.push("M-");
+    if (has(mods, vex::KeyMod::Super)) buffer.push("s-");
 
-    std::visit(vex::lambda_overload {
-        [&](const u32 &codepoint) -> void {
-            usize size = vex::utils::codepoint_to_str(codepoint, buffer.data_mut() + buffer.size());
-            buffer.size_mut() += size;
-        },
-        [&](const vex::input::Key &keycode) -> void {
-            buffer.push(get_keycode_name(keycode));
-        }
-    }, codepoint);
-
+    usize size = vex::utils::codepoint_to_str(codepoint, buffer.data_mut() + buffer.size());
+    buffer.size_mut() += size;
     return buffer;
 }
 
 void vex::input::Keycode::print() const
 {
     auto repr = str();
-    if (repr.size() != 0) std::println("{}", str().cstr());
+    if (repr.size() != 0) std::println("{}", repr.cstr());
 }
