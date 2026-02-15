@@ -15,6 +15,7 @@ if(NOT VEX_LINUX_BACKEND MATCHES "^(auto|x11|wayland)$")
 endif()
 
 set(VERSION_DEFINE_NAME "VEX_VERSION")
+include(cmake/OSDetect.cmake)
 include(cmake/GitHash.cmake)
 include(cmake/Font.cmake)
 
