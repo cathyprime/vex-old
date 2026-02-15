@@ -15,16 +15,9 @@ if(NOT VEX_LINUX_BACKEND MATCHES "^(auto|x11|wayland)$")
 endif()
 
 set(VERSION_DEFINE_NAME "VEX_VERSION")
+include(cmake/OSDetect.cmake)
 include(cmake/GitHash.cmake)
 include(cmake/Font.cmake)
-
-include(FetchContent)
-FetchContent_Declare(
-    cat_arena
-    GIT_REPOSITORY https://codeberg.org/cathy64_t/cat_arena
-    GIT_TAG        5e69372e6912aef46adb7e4ed32abf4dc65e2f83
-)
-FetchContent_MakeAvailable(cat_arena)
 
 find_package(glfw3 3.4)
 if(NOT glfw3_FOUND)
@@ -44,25 +37,11 @@ set_source_files_properties("${GENERATED_FONT_C}" PROPERTIES
     CXX_SCAN_FOR_MODULES OFF
 )
 
-set_source_files_properties(${cat_arena_SOURCE_DIR}/cat_arena.hh PROPERTIES
-    LANGUAGE CXX
-    COMPILE_DEFINITIONS "CAT_ARENA_IMPL"
-    CXX_SCAN_FOR_MODULES OFF
-)
-
-if (NOT MSVC)
-    set_source_files_properties(${cat_arena_SOURCE_DIR}/cat_arena.hh PROPERTIES
-	COMPILE_FLAGS "-Wno-pragma-once-outside-header")
-else()
-    set_source_files_properties(${cat_arena_SOURCE_DIR}/cat_arena.hh PROPERTIES
-    COMPILE_FLAGS "/W0")
-endif()
-
 add_executable(vex)
 add_dependencies(vex font git_hash)
 target_sources(vex
     PRIVATE
-        src/main.cc ${GENERATED_FONT_C} ${cat_arena_SOURCE_DIR}/cat_arena.hh
+        src/main.cc ${GENERATED_FONT_C}
     PRIVATE
         FILE_SET CXX_MODULES FILES
         src/input.cc src/registry.cc src/utils.cc
@@ -75,7 +54,6 @@ target_link_libraries(vex PRIVATE vex_types vex_os vex_fatal)
 
 target_include_directories(vex PRIVATE
     include
-    ${cat_arena_SOURCE_DIR}
     ${CMAKE_BINARY_DIR}
 )
 
