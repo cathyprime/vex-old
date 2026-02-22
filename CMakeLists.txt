@@ -19,6 +19,7 @@ include(cmake/OSDetect.cmake)
 include(cmake/GitHash.cmake)
 include(cmake/Font.cmake)
 
+find_package(OpenGL REQUIRED)
 find_package(glfw3 3.4)
 if(NOT glfw3_FOUND)
     message(STATUS "GLFW 3.4 not found, downloading...")
@@ -32,6 +33,14 @@ else()
     message(STATUS "Using system GLFW 3.4")
 endif()
 
+include(FetchContent)
+FetchContent_Declare(
+    imgui
+    GIT_REPOSITORY https://github.com/ocornut/imgui
+    GIT_TAG        docking
+)
+FetchContent_MakeAvailable(imgui)
+
 set_source_files_properties("${GENERATED_FONT_C}" PROPERTIES
     LANGUAGE C
     CXX_SCAN_FOR_MODULES OFF
@@ -42,9 +51,16 @@ add_dependencies(vex font git_hash)
 target_sources(vex
     PRIVATE
         src/main.cc ${GENERATED_FONT_C}
+        ${imgui_SOURCE_DIR}/imgui.cpp
+        ${imgui_SOURCE_DIR}/imgui_draw.cpp
+        ${imgui_SOURCE_DIR}/imgui_tables.cpp
+        ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+        ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
+        ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
     PRIVATE
         FILE_SET CXX_MODULES FILES
-        src/input.cc src/registry.cc src/utils.cc
+        src/input.cc src/registry.cc
+        src/utils.cc src/display.cc
 )
 
 add_subdirectory(src/types)
@@ -55,6 +71,8 @@ target_link_libraries(vex PRIVATE vex_types vex_os vex_fatal)
 target_include_directories(vex PRIVATE
     include
     ${CMAKE_BINARY_DIR}
+    ${imgui_SOURCE_DIR}
+    ${imgui_SOURCE_DIR}/backends
 )
 
 set_target_properties(vex PROPERTIES
@@ -76,6 +94,7 @@ else()
 endif()
 
 target_link_libraries(vex PRIVATE
+    OpenGL::GL
     glfw
 )
 

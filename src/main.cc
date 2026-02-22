@@ -8,6 +8,9 @@
 #include <cstring>
 #include <new>
 #include <typeinfo>
+#include <imgui.h>
+#include <imgui_impl_glfw.h>
+#include <imgui_impl_opengl3.h>
 #include <GLFW/glfw3.h>
 #include <sstream>
 
@@ -17,7 +20,7 @@ import vex.registry;
 import vex.utils;
 import vex.fatal;
 import vex.os;
-// import vex.display;
+import vex.display;
 
 char buffer[1024];
 usize buffer_idx = 0;
@@ -48,29 +51,20 @@ s32 main(s32 argc, char **argv)
 
     memset(buffer, 0, 1024);
 
-    vex::fatal::assert_true(glfwInit());
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-
-    GLFWwindow *window = vex::fatal::assert_true(glfwCreateWindow(800, 600, "vex", nullptr, nullptr));
-
+    auto *window = vex::display::init();
     vex::input::init(window);
-    glfwMakeContextCurrent(window);
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    ImGui_ImplGlfw_InitForOpenGL(window, true);
 
     // display::init();
     needs_redraw = true;
 
     while (!glfwWindowShouldClose(window)) {
-        if (needs_redraw) {
-            // display::update(buffer);
-            needs_redraw = false;
-        }
-
-        // display::present();
-        glfwSwapBuffers(window);
         glfwPollEvents();
+        ImGui_ImplOpenGL3_NewFrame();
+        ImGui_ImplGlfw_NewFrame();
+        ImGui::NewFrame();
+
+        vex::display::present();
     }
 
     // display::quit();
