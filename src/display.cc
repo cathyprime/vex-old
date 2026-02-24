@@ -1,4 +1,5 @@
 module;
+#include <print>
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
@@ -12,12 +13,41 @@ import vex.fatal;
 export namespace vex::display {
     bool should_close();
     GLFWwindow *init();
+    void update();
     void deinit();
     void present();
+    void poll_events();
 }
 
 static ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
 static GLFWwindow *window = nullptr;
+static bool my_tool_active = true;
+
+void vex::display::update()
+{
+    ImGui_ImplOpenGL3_NewFrame();
+    ImGui_ImplGlfw_NewFrame();
+    ImGui::NewFrame();
+
+    ImGui::Begin("My First Tool", &my_tool_active, ImGuiWindowFlags_MenuBar);
+    if (ImGui::BeginMenuBar())
+    {
+        if (ImGui::BeginMenu("File"))
+        {
+            if (ImGui::MenuItem("Open..", "Ctrl+O")) { /* Do stuff */ }
+            if (ImGui::MenuItem("Save", "Ctrl+S"))   { /* Do stuff */ }
+            if (ImGui::MenuItem("Close", "Ctrl+W"))  { my_tool_active = false; }
+            ImGui::EndMenu();
+        }
+        ImGui::EndMenuBar();
+    }
+    ImGui::End();
+}
+
+void vex::display::poll_events()
+{
+    glfwPollEvents();
+}
 
 void vex::display::present()
 {
@@ -89,6 +119,7 @@ GLFWwindow *vex::display::init()
     font_cfg.FontDataOwnedByAtlas = false;
     io.Fonts->AddFontFromMemoryTTF(Iosevka_Regular_ttc, (int)Iosevka_Regular_ttc_len, 16.0f * main_scale, &font_cfg);
 
+    ImGui_ImplGlfw_InitForOpenGL(window, true);
     return window;
 }
 
