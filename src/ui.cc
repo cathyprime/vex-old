@@ -3,9 +3,15 @@ module;
 export module vex.ui;
 
 export namespace vex::ui {
-    void render();
+    void update();
 }
 
-void vex::ui::render()
+void vex::ui::update()
 {
+#ifdef VEX_DEBUG
+    ImGui::ShowDemoWindow();
+#endif
+
+    // ImGui::Begin("vex");
+    // ImGui::End();
 }

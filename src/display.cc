@@ -1,5 +1,6 @@
 module;
 #include <imgui.h>
+#include <imgui_freetype.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
 #include <GLFW/glfw3.h>
@@ -13,10 +14,9 @@ export namespace vex::display {
     bool should_close();
     GLFWwindow *init();
     void poll_events();
+    void begin_frame();
+    void end_frame();
     void deinit();
-
-    template<typename F>
-    void present(F f);
 }
 
 static constexpr int   WINDOW_W  = 1280;
@@ -50,7 +50,7 @@ static void init_imgui(float scale)
     ImGuiIO& io = ImGui::GetIO();
     io.IniFilename = nullptr;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
+    // io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
     ImGui::StyleColorsDark();
 
@@ -75,31 +75,22 @@ GLFWwindow *vex::display::init()
 
 void vex::display::poll_events()
 {
+    // TODO: switch to glfwWaitEvents()
     glfwPollEvents();
 }
 
-void begin_frame_impl();
-void end_frame_impl();
-
-export template<typename F>
-void vex::display::present(F f)
-{
-    begin_frame_impl();
-    f();
-    end_frame_impl();
-}
-
-void begin_frame_impl()
+void vex::display::begin_frame()
 {
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 }
 
-void end_frame_impl()
+void vex::display::end_frame()
 {
     ImGui::Render();
     ImGuiIO &io = ImGui::GetIO();
+
     int display_w, display_h;
     glfwGetFramebufferSize(window, &display_w, &display_h);
     glViewport(0, 0, display_w, display_h);

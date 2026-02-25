@@ -27,10 +27,9 @@ s32 main(s32 argc, char **argv)
 
     while (!vex::display::should_close()) {
         vex::display::poll_events();
-
-        vex::display::present([] -> void {
-            vex::ui::render();
-        });
+        vex::display::begin_frame();
+        vex::ui::update();
+        vex::display::end_frame();
     }
 
     vex::display::deinit();
