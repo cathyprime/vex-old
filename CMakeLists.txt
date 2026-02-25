@@ -60,7 +60,7 @@ target_sources(vex
     PRIVATE
         FILE_SET CXX_MODULES FILES
         src/input.cc src/registry.cc
-        src/utils.cc src/display.cc
+        src/utils.cc src/display.cc src/ui.cc
 )
 
 add_subdirectory(src/types)

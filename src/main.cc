@@ -5,6 +5,7 @@ import vex.utils;
 import vex.fatal;
 import vex.os;
 import vex.display;
+import vex.ui;
 
 s32 main(s32 argc, char **argv)
 {
@@ -26,8 +27,10 @@ s32 main(s32 argc, char **argv)
 
     while (!vex::display::should_close()) {
         vex::display::poll_events();
-        vex::display::update();
-        vex::display::present();
+
+        vex::display::present([] -> void {
+            vex::ui::render();
+        });
     }
 
     vex::display::deinit();

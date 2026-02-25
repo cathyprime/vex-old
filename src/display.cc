@@ -1,5 +1,4 @@
 module;
-#include <print>
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
@@ -13,35 +12,65 @@ import vex.fatal;
 export namespace vex::display {
     bool should_close();
     GLFWwindow *init();
-    void update();
-    void deinit();
-    void present();
     void poll_events();
+    void deinit();
+
+    template<typename F>
+    void present(F f);
 }
+
+static constexpr int   WINDOW_W  = 1280;
+static constexpr int   WINDOW_H  = 800;
+static constexpr float FONT_SIZE = 16.0f;
+static constexpr const char *GLSL_VERSION = "#version 130";
 
 static ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
 static GLFWwindow *window = nullptr;
-static bool my_tool_active = true;
 
-void vex::display::update()
+static float init_glfw()
 {
-    ImGui_ImplOpenGL3_NewFrame();
-    ImGui_ImplGlfw_NewFrame();
-    ImGui::NewFrame();
+    glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
+    vex::fatal::assert_true(glfwInit());
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
 
-    ImGui::Begin("My First Tool", &my_tool_active, ImGuiWindowFlags_MenuBar);
-    if (ImGui::BeginMenuBar())
-    {
-        if (ImGui::BeginMenu("File"))
-        {
-            if (ImGui::MenuItem("Open..", "Ctrl+O")) { /* Do stuff */ }
-            if (ImGui::MenuItem("Save", "Ctrl+S"))   { /* Do stuff */ }
-            if (ImGui::MenuItem("Close", "Ctrl+W"))  { my_tool_active = false; }
-            ImGui::EndMenu();
-        }
-        ImGui::EndMenuBar();
-    }
-    ImGui::End();
+    float scale = ImGui_ImplGlfw_GetContentScaleForMonitor(glfwGetPrimaryMonitor());
+    window = glfwCreateWindow((int)(WINDOW_W * scale), (int)(WINDOW_H * scale), "vex", nullptr, nullptr);
+    vex::fatal::assert_true(window);
+
+    glfwMakeContextCurrent(window);
+    glfwSwapInterval(1);
+    return scale;
+}
+
+static void init_imgui(float scale)
+{
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
+
+    ImGui::StyleColorsDark();
+
+    ImGuiStyle& style = ImGui::GetStyle();
+    style.ScaleAllSizes(scale);
+    style.FontScaleDpi = scale;
+
+    ImGui_ImplGlfw_InitForOpenGL(window, true);
+    ImGui_ImplOpenGL3_Init(GLSL_VERSION);
+
+    ImFontConfig font_cfg;
+    font_cfg.FontDataOwnedByAtlas = false;
+    io.Fonts->AddFontFromMemoryTTF(Iosevka_Regular_ttc, (int)Iosevka_Regular_ttc_len, FONT_SIZE * scale, &font_cfg);
+}
+
+GLFWwindow *vex::display::init()
+{
+    float scale = init_glfw();
+    init_imgui(scale);
+    return window;
 }
 
 void vex::display::poll_events()
@@ -49,7 +78,25 @@ void vex::display::poll_events()
     glfwPollEvents();
 }
 
-void vex::display::present()
+void begin_frame_impl();
+void end_frame_impl();
+
+export template<typename F>
+void vex::display::present(F f)
+{
+    begin_frame_impl();
+    f();
+    end_frame_impl();
+}
+
+void begin_frame_impl()
+{
+    ImGui_ImplOpenGL3_NewFrame();
+    ImGui_ImplGlfw_NewFrame();
+    ImGui::NewFrame();
+}
+
+void end_frame_impl()
 {
     ImGui::Render();
     ImGuiIO &io = ImGui::GetIO();
@@ -75,55 +122,10 @@ bool vex::display::should_close()
     return glfwWindowShouldClose(window);
 }
 
-void framebuffer_size_callback(GLFWwindow *window, s32 width, s32 height)
-{
-    (void)window;
-    (void)width;
-    (void)height;
-}
-
-GLFWwindow *vex::display::init()
-{
-    glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
-    vex::fatal::assert_true(glfwInit());
-    const char* glsl_version = "#version 130";
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
-
-    float main_scale = ImGui_ImplGlfw_GetContentScaleForMonitor(glfwGetPrimaryMonitor());
-    window = glfwCreateWindow((int)(1280 * main_scale), (int)(800 * main_scale), "vex", nullptr, nullptr);
-
-    (void) vex::fatal::assert_true(window);
-
-    glfwMakeContextCurrent(window);
-    glfwSwapInterval(1);
-
-    IMGUI_CHECKVERSION();
-    ImGui::CreateContext();
-    ImGuiIO& io = ImGui::GetIO();
-    io.IniFilename = nullptr;
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
-
-    ImGui::StyleColorsDark();
-    //ImGui::StyleColorsLight();
-
-    // Setup scaling
-    ImGuiStyle& style = ImGui::GetStyle();
-    style.ScaleAllSizes(main_scale);
-    style.FontScaleDpi = main_scale;
-
-    ImGui_ImplOpenGL3_Init(glsl_version);
-
-    ImFontConfig font_cfg;
-    font_cfg.FontDataOwnedByAtlas = false;
-    io.Fonts->AddFontFromMemoryTTF(Iosevka_Regular_ttc, (int)Iosevka_Regular_ttc_len, 16.0f * main_scale, &font_cfg);
-
-    ImGui_ImplGlfw_InitForOpenGL(window, true);
-    return window;
-}
-
 void vex::display::deinit()
 {
+    ImGui_ImplOpenGL3_Shutdown();
+    ImGui_ImplGlfw_Shutdown();
+    ImGui::DestroyContext();
     glfwTerminate();
 }
