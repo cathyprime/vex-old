@@ -13,10 +13,11 @@ add_library(imgui STATIC
     ${imgui_SOURCE_DIR}/imgui_draw.cpp
     ${imgui_SOURCE_DIR}/imgui_tables.cpp
     ${imgui_SOURCE_DIR}/imgui_widgets.cpp
-    $<$<CONFIG:Debug>:${imgui_SOURCE_DIR}/imgui_demo.cpp>
     ${imgui_SOURCE_DIR}/misc/freetype/imgui_freetype.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
+
+    $<$<CONFIG:Debug>:${imgui_SOURCE_DIR}/imgui_demo.cpp>
 )
 
 target_include_directories(imgui PUBLIC

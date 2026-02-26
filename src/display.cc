@@ -17,6 +17,7 @@ export namespace vex::display {
     void begin_frame();
     void end_frame();
     void deinit();
+    GLFWwindow *get_window();
 }
 
 static constexpr int   WINDOW_W  = 1280;
@@ -27,9 +28,13 @@ static constexpr const char *GLSL_VERSION = "#version 130";
 static ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
 static GLFWwindow *window = nullptr;
 
+GLFWwindow *vex::display::get_window()
+{
+    return window;
+}
+
 static float init_glfw()
 {
-    glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
     vex::fatal::assert_true(glfwInit());
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
@@ -50,7 +55,7 @@ static void init_imgui(float scale)
     ImGuiIO& io = ImGui::GetIO();
     io.IniFilename = nullptr;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    // io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
+    io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
     ImGui::StyleColorsDark();
 

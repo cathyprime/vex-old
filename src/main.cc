@@ -1,3 +1,4 @@
+#include <GLFW/glfw3.h>
 import vex.types;
 import vex.input;
 import vex.registry;
@@ -28,7 +29,9 @@ s32 main(s32 argc, char **argv)
     while (!vex::display::should_close()) {
         vex::display::poll_events();
         vex::display::begin_frame();
-        vex::ui::update();
+        int w, h;
+        glfwGetFramebufferSize(vex::display::get_window(), &w, &h);
+        vex::ui::update((float)w, (float)h);
         vex::display::end_frame();
     }
 
