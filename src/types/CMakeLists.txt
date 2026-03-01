@@ -5,7 +5,11 @@ target_sources(vex_types
         types.cc
         fixed_string.cc
         optional.cc
+        dynamic_array.cc
+        allocator.cc
 )
+
+target_link_libraries(vex_types PUBLIC vex_base)
 
 set_target_properties(vex_types PROPERTIES
     CXX_STANDARD 23

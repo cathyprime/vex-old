@@ -3,6 +3,7 @@ module;
 #include <GLFW/glfw3.h>
 export module vex.input;
 
+import vex.base;
 import vex.types;
 import vex.fixed_string;
 import vex.utils;

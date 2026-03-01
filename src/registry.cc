@@ -2,9 +2,10 @@ module;
 #include <string>
 #include <cassert>
 #include <functional>
+#include <limits>
 export module vex.registry;
 
-import vex.types;
+import vex.base;
 import vex.optional;
 
 export namespace vex::registry {

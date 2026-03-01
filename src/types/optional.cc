@@ -1,6 +1,6 @@
 export module vex.optional;
 
-import vex.types;
+import vex.base;
 
 export namespace vex {
 

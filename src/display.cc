@@ -7,7 +7,7 @@ module;
 #include <iosevka.h>
 export module vex.display;
 
-import vex.types;
+import vex.base;
 import vex.fatal;
 
 export namespace vex::display {

@@ -2,8 +2,11 @@ module;
 #include <xkbcommon/xkbcommon-x11.h>
 #include <GLFW/glfw3.h>
 #include <print>
+#include <unistd.h>
+#include <sys/mman.h>
+
 module vex.os;
-import vex.types;
+import vex.base;
 import vex.fatal;
 
 static xkb_context      *ctx    = nullptr;
@@ -120,4 +123,37 @@ void vex::os::set_char_mods_callback(GLFWwindow *window, char_mods_cb_t f)
         vex_mods &= ~(vex::KeyMod::Shift | vex::KeyMod::AltGr);
         cb(unicode, vex_mods);
     });
+}
+
+usize vex::os::memory::pagesize()
+{
+    return (usize)sysconf(_SC_PAGESIZE);
+}
+
+void *vex::os::memory::reserve(u64 size)
+{
+    void *out = mmap(NULL, size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (out == MAP_FAILED) {
+        return nullptr;
+    }
+
+    return out;
+}
+
+bool vex::os::memory::commit(void *ptr, u64 size)
+{
+    return mprotect(ptr, size, PROT_READ | PROT_WRITE) == 0;
+}
+
+bool vex::os::memory::decommit(void *ptr, u64 size)
+{
+    s32 ret = mprotect(ptr, size, PROT_NONE);
+    if (ret != 0) return false;
+    ret = madvise(ptr, size, MADV_DONTNEED);
+    return ret == 0;
+}
+
+bool vex::os::memory::release(void *ptr, u64 size)
+{
+    return munmap(ptr, size) == 0;
 }

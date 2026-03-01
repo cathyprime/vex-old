@@ -1,4 +1,4 @@
-import vex.types;
+import vex.base;
 import vex.input;
 import vex.registry;
 import vex.utils;
