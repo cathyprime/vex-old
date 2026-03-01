@@ -1,7 +1,5 @@
 module;
-#include <xkbcommon/xkbcommon.h>
 #include <xkbcommon/xkbcommon-x11.h>
-#include <xcb/xcb.h>
 #include <GLFW/glfw3.h>
 #include <print>
 module vex.os;
@@ -102,7 +100,7 @@ void vex::os::set_char_mods_callback(GLFWwindow *window, char_mods_cb_t f)
         if (mods & GLFW_MOD_SUPER)   vex_mods |= vex::KeyMod::Super;
         if (altgr_state)             vex_mods |= vex::KeyMod::AltGr;
 
-        xkb_keycode_t xkbkey = static_cast<xkb_keycode_t>(scancode);
+        xkb_keycode_t xkbkey = static_cast<xkb_keycode_t>(scancode + 8);
 
         xkb_mod_mask_t depressed = 0;
         if (has(vex_mods, vex::KeyMod::AltGr) && altgr_index != XKB_MOD_INVALID)
