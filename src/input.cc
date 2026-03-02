@@ -1,5 +1,6 @@
 module;
 #include <print>
+#include <string>
 #include <GLFW/glfw3.h>
 export module vex.input;
 
@@ -9,6 +10,7 @@ import vex.fixed_string;
 import vex.utils;
 import vex.fatal;
 import vex.os;
+import vex.editor;
 
 consteval usize longest_name()
 {
@@ -44,10 +46,44 @@ export namespace vex::input {
 void vex::input::init(GLFWwindow *window)
 {
     vex::os::set_char_mods_callback(window, +[](s32 codepoint, vex::KeyMod mods) -> void {
-        vex::input::Keycode kc {};
-        kc.codepoint = codepoint;
-        kc.mods = mods;
-        kc.print();
+        if (has(mods, vex::KeyMod::Ctrl)) return;
+
+        auto &ed  = vex::editor::get();
+        auto &buf = ed.buffers[ed.active];
+        auto &cur = ed.cursors[0];
+        auto &line = buf.contents[cur.line];
+
+        if (codepoint == 0x08) {
+            // backspace
+            if (cur.col > 0) {
+                usize pos = cur.col - 1;
+                while (pos > 0 && (line[pos] & 0xC0) == 0x80) --pos;
+                usize bytes = cur.col - pos;
+                line.erase(pos, bytes);
+                cur.col = pos;
+            } else if (cur.line > 0) {
+                // merge with previous line
+                auto &prev = buf.contents[cur.line - 1];
+                usize new_col = prev.size();
+                prev += line;
+                buf.contents.erase(buf.contents.begin() + (s64)cur.line);
+                cur.line -= 1;
+                cur.col = new_col;
+            }
+        } else if (codepoint == 0x0D) {
+            // enter — split line
+            std::string tail = line.substr(cur.col);
+            line.resize(cur.col);
+            buf.contents.insert(buf.contents.begin() + (s64)cur.line + 1, tail);
+            cur.line += 1;
+            cur.col = 0;
+        } else if (codepoint >= 0x20) {
+            // printable character
+            char tmp[5] = {};
+            usize n = (usize)vex::utils::codepoint_to_str((u32)codepoint, tmp);
+            line.insert(cur.col, tmp, n);
+            cur.col += n;
+        }
     });
 }
 

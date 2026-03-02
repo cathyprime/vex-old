@@ -17,11 +17,11 @@ export namespace vex::mem {
 
         void operator delete(void *ptr) noexcept;
     private:
-        u64 reserve_size;
-        u64 commit_size;
+        u64 m_reserve_size;
+        u64 m_commit_size;
 
-        u64 pos;
-        u64 commit_pos;
+        u64 m_pos;
+        u64 m_commit_pos;
     };
 }
 
@@ -49,38 +49,38 @@ Arena *Arena::create(u64 reserve_size, u64 commit_size)
         return nullptr;
     }
 
-    arena->reserve_size = reserve_size;
-    arena->commit_size = commit_size;
-    arena->pos = ARENA_BASE_POS;
-    arena->commit_pos = commit_size;
+    arena->m_reserve_size = reserve_size;
+    arena->m_commit_size = commit_size;
+    arena->m_pos = ARENA_BASE_POS;
+    arena->m_commit_pos = commit_size;
 
     return arena;
 }
 
 void *Arena::push(u64 size)
 {
-    u64 pos_aligned = align_up_pow2(this->pos, ARENA_ALIGN);
+    u64 pos_aligned = align_up_pow2(this->m_pos, ARENA_ALIGN);
     u64 new_pos = pos_aligned + size;
 
-    if (new_pos > this->reserve_size) { return NULL; }
+    if (new_pos > this->m_reserve_size) { return NULL; }
 
-    if (new_pos > this->commit_pos) {
+    if (new_pos > this->m_commit_pos) {
         u64 new_commit_pos = new_pos;
-        new_commit_pos += this->commit_size - 1;
-        new_commit_pos -= new_commit_pos % this->commit_size;
-        new_commit_pos = std::min(new_commit_pos, this->reserve_size);
+        new_commit_pos += this->m_commit_size - 1;
+        new_commit_pos -= new_commit_pos % this->m_commit_size;
+        new_commit_pos = std::min(new_commit_pos, this->m_reserve_size);
 
-        u8* mem = (u8*)this + this->commit_pos;
-        u64 commit_size = new_commit_pos - this->commit_pos;
+        u8* mem = (u8*)this + this->m_commit_pos;
+        u64 commit_size = new_commit_pos - this->m_commit_pos;
 
         if (!vex::os::memory::commit(mem, commit_size)) {
             return NULL;
         }
 
-        this->commit_pos = new_commit_pos;
+        this->m_commit_pos = new_commit_pos;
     }
 
-    this->pos = new_pos;
+    this->m_pos = new_pos;
 
     u8* out = (u8*)this + pos_aligned;
 
@@ -90,5 +90,5 @@ void *Arena::push(u64 size)
 void Arena::operator delete(void *ptr) noexcept
 {
     Arena *arena = reinterpret_cast<Arena*>(ptr);
-    vex::os::memory::release(ptr, arena->reserve_size);
+    vex::os::memory::release(ptr, arena->m_reserve_size);
 }

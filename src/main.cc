@@ -6,6 +6,7 @@ import vex.fatal;
 import vex.os;
 import vex.display;
 import vex.ui;
+import vex.editor;
 
 s32 main(s32 argc, char **argv)
 {
@@ -14,6 +15,7 @@ s32 main(s32 argc, char **argv)
 
     vex::os::init();
     vex::fatal::init();
+    vex::editor::init();
     // vex::registry::commands.register_command({
     //     .name = "hello-world",
     //     .description = "print hello world in stdout",
