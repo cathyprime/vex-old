@@ -1,6 +1,7 @@
 export module vex.optional;
 
 import vex.base;
+import vex.fatal;
 
 export namespace vex {
 
@@ -15,7 +16,7 @@ export namespace vex {
         constexpr bool has_value() const { return static_cast<bool>(*this); }
         T value_unchecked() const noexcept
         {
-            assert(has_value() && "Accessing invalid Optional value!");
+            vex::fatal::assert_true(has_value(), "Accessing invalid Optional value!");
             return value;
         }
 

@@ -10,7 +10,7 @@ import vex.fixed_string;
 import vex.utils;
 import vex.fatal;
 import vex.os;
-import vex.editor;
+import vex.registry;
 
 consteval usize longest_name()
 {
@@ -41,6 +41,15 @@ export namespace vex::input {
         void print() const;
         static Keycode from_string(SV view);
     };
+
+    const Keycode &current_keycode();
+}
+
+static vex::input::Keycode g_current_keycode;
+
+const vex::input::Keycode &vex::input::current_keycode()
+{
+    return g_current_keycode;
 }
 
 void vex::input::init(GLFWwindow *window)
@@ -48,41 +57,15 @@ void vex::input::init(GLFWwindow *window)
     vex::os::set_char_mods_callback(window, +[](s32 codepoint, vex::KeyMod mods) -> void {
         if (has(mods, vex::KeyMod::Ctrl)) return;
 
-        auto &ed  = vex::editor::get();
-        auto &buf = ed.buffers[ed.active];
-        auto &cur = ed.cursors[0];
-        auto &line = buf.contents[cur.line];
+        g_current_keycode = Keycode{
+            .codepoint = codepoint,
+            .mods = mods
+        };
+        auto key_str = g_current_keycode.str();
 
-        if (codepoint == 0x08) {
-            // backspace
-            if (cur.col > 0) {
-                usize pos = cur.col - 1;
-                while (pos > 0 && (line[pos] & 0xC0) == 0x80) --pos;
-                usize bytes = cur.col - pos;
-                line.erase(pos, bytes);
-                cur.col = pos;
-            } else if (cur.line > 0) {
-                // merge with previous line
-                auto &prev = buf.contents[cur.line - 1];
-                usize new_col = prev.size();
-                prev += line;
-                buf.contents.erase(buf.contents.begin() + (s64)cur.line);
-                cur.line -= 1;
-                cur.col = new_col;
-            }
-        } else if (codepoint == 0x0D) {
-            // enter — split line
-            std::string tail = line.substr(cur.col);
-            line.resize(cur.col);
-            buf.contents.insert(buf.contents.begin() + (s64)cur.line + 1, tail);
-            cur.line += 1;
-            cur.col = 0;
-        } else if (codepoint >= 0x20) {
-            // printable character
-            char tmp[5] = {};
-            usize n = (usize)vex::utils::codepoint_to_str((u32)codepoint, tmp);
-            line.insert(cur.col, tmp, n);
-            cur.col += n;
+        if (!vex::registry::commands.dispatch(key_str.cstr()) && codepoint >= 0x20) {
+            auto *cmd = vex::registry::commands.find("self-insert");
+            if (cmd) cmd->run();
         }
     });
 }
@@ -101,8 +84,17 @@ KeycodeStr vex::input::Keycode::str() const
     if (has(mods, vex::KeyMod::Alt))   buffer.push("M-");
     if (has(mods, vex::KeyMod::Super)) buffer.push("s-");
 
-    usize size = vex::utils::codepoint_to_str(codepoint, buffer.data_mut() + buffer.size());
-    buffer.size_mut() += size;
+    switch (codepoint) {
+        case 0x08: buffer.push("<bs>");  break;
+        case 0x09: buffer.push("<tab>"); break;
+        case 0x0D: buffer.push("<ret>"); break;
+        case 0x1B: buffer.push("<esc>"); break;
+        case 0x20: buffer.push("<spc>"); break;
+        default:
+            usize size = vex::utils::codepoint_to_str(codepoint, buffer.data_mut() + buffer.size());
+            buffer.size_mut() += size;
+            break;
+    }
     return buffer;
 }
 
