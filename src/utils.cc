@@ -1,6 +1,6 @@
 export module vex.utils;
 import vex.fatal;
-import vex.types;
+import vex.base;
 
 export namespace vex::utils {
     int codepoint_to_str(const u32 utf, char *out);

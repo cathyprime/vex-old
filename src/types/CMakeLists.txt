@@ -7,6 +7,8 @@ target_sources(vex_types
         optional.cc
 )
 
+target_link_libraries(vex_types PUBLIC vex_base vex_fatal)
+
 set_target_properties(vex_types PROPERTIES
     CXX_STANDARD 23
     CXX_STANDARD_REQUIRED ON

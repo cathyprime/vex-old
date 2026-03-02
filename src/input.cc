@@ -1,13 +1,16 @@
 module;
 #include <print>
+#include <string>
 #include <GLFW/glfw3.h>
 export module vex.input;
 
+import vex.base;
 import vex.types;
 import vex.fixed_string;
 import vex.utils;
 import vex.fatal;
 import vex.os;
+import vex.registry;
 
 consteval usize longest_name()
 {
@@ -38,15 +41,32 @@ export namespace vex::input {
         void print() const;
         static Keycode from_string(SV view);
     };
+
+    const Keycode &current_keycode();
+}
+
+static vex::input::Keycode g_current_keycode;
+
+const vex::input::Keycode &vex::input::current_keycode()
+{
+    return g_current_keycode;
 }
 
 void vex::input::init(GLFWwindow *window)
 {
     vex::os::set_char_mods_callback(window, +[](s32 codepoint, vex::KeyMod mods) -> void {
-        vex::input::Keycode kc {};
-        kc.codepoint = codepoint;
-        kc.mods = mods;
-        kc.print();
+        if (has(mods, vex::KeyMod::Ctrl)) return;
+
+        g_current_keycode = Keycode{
+            .codepoint = codepoint,
+            .mods = mods
+        };
+        auto key_str = g_current_keycode.str();
+
+        if (!vex::registry::commands.dispatch(key_str.cstr()) && codepoint >= 0x20) {
+            auto *cmd = vex::registry::commands.find("self-insert");
+            if (cmd) cmd->run();
+        }
     });
 }
 
@@ -64,8 +84,17 @@ KeycodeStr vex::input::Keycode::str() const
     if (has(mods, vex::KeyMod::Alt))   buffer.push("M-");
     if (has(mods, vex::KeyMod::Super)) buffer.push("s-");
 
-    usize size = vex::utils::codepoint_to_str(codepoint, buffer.data_mut() + buffer.size());
-    buffer.size_mut() += size;
+    switch (codepoint) {
+        case 0x08: buffer.push("<bs>");  break;
+        case 0x09: buffer.push("<tab>"); break;
+        case 0x0D: buffer.push("<ret>"); break;
+        case 0x1B: buffer.push("<esc>"); break;
+        case 0x20: buffer.push("<spc>"); break;
+        default:
+            usize size = vex::utils::codepoint_to_str(codepoint, buffer.data_mut() + buffer.size());
+            buffer.size_mut() += size;
+            break;
+    }
     return buffer;
 }
 

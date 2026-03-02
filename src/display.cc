@@ -7,7 +7,7 @@ module;
 #include <iosevka.h>
 export module vex.display;
 
-import vex.types;
+import vex.base;
 import vex.fatal;
 
 export namespace vex::display {
@@ -25,12 +25,12 @@ static constexpr int   WINDOW_H  = 800;
 static constexpr float FONT_SIZE = 16.0f;
 static constexpr const char *GLSL_VERSION = "#version 130";
 
-static ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
-static GLFWwindow *window = nullptr;
+static ImVec4 g_clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
+static GLFWwindow *g_window = nullptr;
 
 GLFWwindow *vex::display::get_window()
 {
-    return window;
+    return g_window;
 }
 
 static float init_glfw()
@@ -40,10 +40,10 @@ static float init_glfw()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
 
     float scale = ImGui_ImplGlfw_GetContentScaleForMonitor(glfwGetPrimaryMonitor());
-    window = glfwCreateWindow((int)(WINDOW_W * scale), (int)(WINDOW_H * scale), "vex", nullptr, nullptr);
-    vex::fatal::assert_true(window);
+    g_window = glfwCreateWindow((int)(WINDOW_W * scale), (int)(WINDOW_H * scale), "vex", nullptr, nullptr);
+    vex::fatal::assert_true(g_window);
 
-    glfwMakeContextCurrent(window);
+    glfwMakeContextCurrent(g_window);
     glfwSwapInterval(1);
     return scale;
 }
@@ -63,7 +63,7 @@ static void init_imgui(float scale)
     style.ScaleAllSizes(scale);
     style.FontScaleDpi = scale;
 
-    ImGui_ImplGlfw_InitForOpenGL(window, true);
+    ImGui_ImplGlfw_InitForOpenGL(g_window, true);
     ImGui_ImplOpenGL3_Init(GLSL_VERSION);
 
     ImFontConfig font_cfg;
@@ -75,7 +75,7 @@ GLFWwindow *vex::display::init()
 {
     float scale = init_glfw();
     init_imgui(scale);
-    return window;
+    return g_window;
 }
 
 void vex::display::poll_events()
@@ -97,9 +97,9 @@ void vex::display::end_frame()
     ImGuiIO &io = ImGui::GetIO();
 
     int display_w, display_h;
-    glfwGetFramebufferSize(window, &display_w, &display_h);
+    glfwGetFramebufferSize(g_window, &display_w, &display_h);
     glViewport(0, 0, display_w, display_h);
-    glClearColor(clear_color.x * clear_color.w, clear_color.y * clear_color.w, clear_color.z * clear_color.w, clear_color.w);
+    glClearColor(g_clear_color.x * g_clear_color.w, g_clear_color.y * g_clear_color.w, g_clear_color.z * g_clear_color.w, g_clear_color.w);
     glClear(GL_COLOR_BUFFER_BIT);
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
@@ -110,12 +110,12 @@ void vex::display::end_frame()
         ImGui::RenderPlatformWindowsDefault();
         glfwMakeContextCurrent(backup_current_context);
     }
-    glfwSwapBuffers(window);
+    glfwSwapBuffers(g_window);
 }
 
 bool vex::display::should_close()
 {
-    return glfwWindowShouldClose(window);
+    return glfwWindowShouldClose(g_window);
 }
 
 void vex::display::deinit()

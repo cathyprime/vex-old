@@ -3,7 +3,7 @@ module;
 #include <algorithm>
 export module vex.fixed_string;
 
-import vex.types;
+import vex.base;
 
 export namespace vex {
     template <usize Cap>

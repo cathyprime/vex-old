@@ -1,4 +1,4 @@
-import vex.types;
+import vex.base;
 import vex.input;
 import vex.registry;
 import vex.utils;
@@ -6,6 +6,8 @@ import vex.fatal;
 import vex.os;
 import vex.display;
 import vex.ui;
+import vex.editor;
+import vex.commands;
 
 s32 main(s32 argc, char **argv)
 {
@@ -14,13 +16,8 @@ s32 main(s32 argc, char **argv)
 
     vex::os::init();
     vex::fatal::init();
-    // vex::registry::commands.register_command({
-    //     .name = "hello-world",
-    //     .description = "print hello world in stdout",
-    //     .run = []() {
-    //         std::println("Hello, World!");
-    //     }
-    // });
+    vex::editor::init();
+    vex::commands::register_all();
 
     auto *window = vex::display::init();
     vex::input::init(window);
