@@ -3,7 +3,6 @@ module;
 #include <algorithm>
 export module vex.arena;
 
-import vex.allocator;
 import vex.base;
 import vex.os;
 
