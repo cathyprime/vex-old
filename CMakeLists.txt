@@ -48,7 +48,8 @@ target_sources(vex
     PRIVATE
         FILE_SET CXX_MODULES FILES
         src/input.cc src/registry.cc src/utils.cc
-        src/display.cc src/ui.cc src/buffer.cc src/editor.cc src/commands.cc
+        src/display.cc src/ui.cc src/buffer.cc
+        src/editor.cc src/commands.cc
 )
 
 add_subdirectory(src/base)
@@ -58,7 +59,8 @@ add_subdirectory(src/fatal)
 add_subdirectory(src/memory)
 
 target_link_libraries(vex PRIVATE
-    vex_base vex_types vex_os vex_fatal vex_memory
+    vex_base vex_types vex_os
+    vex_fatal vex_memory
     imgui
 )
 
