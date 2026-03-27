@@ -1,0 +1,13 @@
+name "vex"
+authors "magda"
+license "MIT"
+targetType "executable"
+sourcePaths "source"
+targetPath "build"
+preGenerateCommands "rdmd fetch.d"
+
+libs "SDL3" "GL" platform="linux"
+libs "SDL3" "opengl32" platform="windows"
+
+lflags "build/sdl3_main.o" "build/cimgui.a" platform="posix"
+lflags "build/cimgui.lib" platform="windows"
