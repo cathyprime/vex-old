@@ -33,9 +33,13 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
     auto state = new AppState;
     *appstate  = cast(void*) state;
 
-    SDL_Init(SDL_INIT_VIDEO);
-    state.window   = SDL_CreateWindow("vex", 1280, 720, SDL_WINDOW_RESIZABLE);
-    state.renderer = SDL_CreateRenderer(state.window, null);
+    sdl_check(SDL_Init(SDL_INIT_VIDEO));
+    sdl_check(SDL_CreateWindowAndRenderer(
+        "vex", 1280, 720,
+        SDL_WindowFlags.SDL_WINDOW_RESIZABLE,
+        &state.window,
+        &state.renderer
+    ));
 
     return SDL_AppResult.SDL_APP_CONTINUE;
 }
@@ -65,7 +69,6 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result)
         SDL_DestroyRenderer(state.renderer);
         SDL_DestroyWindow(state.window);
     }
-    SDL_Quit();
     try {
         Runtime.terminate();
     } catch (Throwable t) {
