@@ -1,20 +1,37 @@
 module main;
 
 import core.runtime : Runtime;
-import vex.sdl;
+import sdl;
 
 struct AppState {
     SDL_Window*   window;
     SDL_Renderer* renderer;
 }
 
-extern(C):
+void inspect_error(const Throwable* t) @nogc nothrow
+{
+    import core.stdc.stdio : fprintf, stderr;
 
-SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv) nothrow {
-    Runtime.initialize();
+    fprintf(stderr, "%.*s:%zu: %.*s: %.*s\n",
+        cast(int) t.file.length,          t.file.ptr,
+        t.line,
+        cast(int) typeid(*t).name.length, typeid(*t).name.ptr,
+        cast(int) t.msg.length,           t.msg.ptr);
+}
 
-    auto state    = new AppState;
-    *appstate     = cast(void*) state;
+extern(C) nothrow:
+
+SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
+{
+    try {
+        Runtime.initialize();
+    } catch (Throwable t) {
+        inspect_error(&t);
+        return SDL_AppResult.SDL_APP_FAILURE;
+    }
+
+    auto state = new AppState;
+    *appstate  = cast(void*) state;
 
     SDL_Init(SDL_INIT_VIDEO);
     state.window   = SDL_CreateWindow("vex", 1280, 720, SDL_WINDOW_RESIZABLE);
@@ -23,7 +40,8 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv) nothrow {
     return SDL_AppResult.SDL_APP_CONTINUE;
 }
 
-SDL_AppResult SDL_AppIterate(void* appstate) nothrow {
+SDL_AppResult SDL_AppIterate(void* appstate)
+{
     auto state = cast(AppState*) appstate;
 
     SDL_SetRenderDrawColor(state.renderer, 0, 0, 0, 255);
@@ -33,18 +51,24 @@ SDL_AppResult SDL_AppIterate(void* appstate) nothrow {
     return SDL_AppResult.SDL_APP_CONTINUE;
 }
 
-SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) nothrow {
+SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
+{
     if (event.type == SDL_EVENT_QUIT)
         return SDL_AppResult.SDL_APP_SUCCESS;
     return SDL_AppResult.SDL_APP_CONTINUE;
 }
 
-void SDL_AppQuit(void* appstate, SDL_AppResult result) nothrow {
+void SDL_AppQuit(void* appstate, SDL_AppResult result)
+{
     auto state = cast(AppState*) appstate;
     if (state) {
         SDL_DestroyRenderer(state.renderer);
         SDL_DestroyWindow(state.window);
     }
     SDL_Quit();
-    Runtime.terminate();
+    try {
+        Runtime.terminate();
+    } catch (Throwable t) {
+        inspect_error(&t);
+    }
 }

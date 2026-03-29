@@ -1,24 +1,9 @@
-module vex.sdl;
+module sdl;
 
 alias SDL_Window    = void;
 alias SDL_GLContext = void*;
 alias SDL_Renderer  = void;
 
-extern(C) @nogc nothrow {
-    bool         SDL_Init(uint flags);
-    void         SDL_Quit();
-    SDL_Window*  SDL_CreateWindow(const char* title, int w, int h, ulong flags);
-    void         SDL_DestroyWindow(SDL_Window* window);
-    bool         SDL_PollEvent(SDL_Event* event);
-    void         SDL_StartTextInput(SDL_Window* window);
-    void         SDL_StopTextInput(SDL_Window* window);
-
-    SDL_Renderer* SDL_CreateRenderer(SDL_Window* window, const char* name);
-    void          SDL_DestroyRenderer(SDL_Renderer* renderer);
-    bool          SDL_RenderPresent(SDL_Renderer* renderer);
-    bool          SDL_SetRenderDrawColor(SDL_Renderer* renderer, ubyte r, ubyte g, ubyte b, ubyte a);
-    bool          SDL_RenderClear(SDL_Renderer* renderer);
-}
 
 enum SDL_AppResult : int {
     SDL_APP_CONTINUE = 0,
@@ -71,3 +56,18 @@ union SDL_Event {
     SDL_TextInputEvent text;
     ubyte[128]         padding;
 }
+
+extern(C) @nogc nothrow:
+bool         SDL_Init(uint flags);
+void         SDL_Quit();
+SDL_Window*  SDL_CreateWindow(const char* title, int w, int h, ulong flags);
+void         SDL_DestroyWindow(SDL_Window* window);
+bool         SDL_PollEvent(SDL_Event* event);
+void         SDL_StartTextInput(SDL_Window* window);
+void         SDL_StopTextInput(SDL_Window* window);
+
+SDL_Renderer* SDL_CreateRenderer(SDL_Window* window, const char* name);
+void          SDL_DestroyRenderer(SDL_Renderer* renderer);
+bool          SDL_RenderPresent(SDL_Renderer* renderer);
+bool          SDL_SetRenderDrawColor(SDL_Renderer* renderer, ubyte r, ubyte g, ubyte b, ubyte a);
+bool          SDL_RenderClear(SDL_Renderer* renderer);

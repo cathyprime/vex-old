@@ -1,10 +1,10 @@
 name "vex"
-authors "magda"
+authors "cathy64_t"
 license "MIT"
 targetType "executable"
 sourcePaths "source"
 targetPath "build"
-preGenerateCommands "rdmd fetch.d"
+preGenerateCommands "rdmd build.d"
 
 libs "SDL3" "GL" platform="linux"
 libs "SDL3" "opengl32" platform="windows"
