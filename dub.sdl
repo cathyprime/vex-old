@@ -9,5 +9,15 @@ preGenerateCommands "rdmd build.d"
 libs "SDL3" "GL" platform="linux"
 libs "SDL3" "opengl32" platform="windows"
 
-lflags "build/sdl3_main.o" "build/cimgui.a" platform="posix"
-lflags "build/cimgui.lib" platform="windows"
+configuration "application" {
+    lflags "build/sdl3_main.o" "build/cimgui.a" platform="posix"
+    lflags "build/cimgui.lib" platform="windows"
+}
+
+configuration "unittest" {
+    dependency "unit-threaded" version="==2.2.3"
+    targetType "executable"
+    mainSourceFile "build/ut.d"
+    excludedSourceFiles "source/main.d"
+    preBuildCommands "$DUB run --compiler=$DC unit-threaded -c gen_ut_main -- -f build/ut.d -d $DUB source/vex"
+}
