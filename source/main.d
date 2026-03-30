@@ -3,7 +3,7 @@ module main;
 import core.runtime : Runtime;
 import sdl;
 
-struct AppState {
+struct App_State {
     SDL_Window*   window;
     SDL_Renderer* renderer;
 }
@@ -30,7 +30,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
         return SDL_AppResult.SDL_APP_FAILURE;
     }
 
-    auto state = new AppState;
+    auto state = new App_State;
     *appstate  = cast(void*) state;
 
     sdl_check(SDL_Init(SDL_INIT_VIDEO));
@@ -46,7 +46,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 
 SDL_AppResult SDL_AppIterate(void* appstate)
 {
-    auto state = cast(AppState*) appstate;
+    auto state = cast(App_State*) appstate;
 
     SDL_SetRenderDrawColor(state.renderer, 0, 0, 0, 255);
     SDL_RenderClear(state.renderer);
@@ -64,7 +64,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 
 void SDL_AppQuit(void* appstate, SDL_AppResult result)
 {
-    auto state = cast(AppState*) appstate;
+    auto state = cast(App_State*) appstate;
     if (state) {
         SDL_DestroyRenderer(state.renderer);
         SDL_DestroyWindow(state.window);
