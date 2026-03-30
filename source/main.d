@@ -3,10 +3,7 @@ module main;
 import core.runtime : Runtime;
 import sdl;
 
-struct App_State {
-    SDL_Window*   window;
-    SDL_Renderer* renderer;
-}
+import vex.state;
 
 void inspect_error(const Throwable* t) @nogc nothrow
 {
@@ -19,56 +16,61 @@ void inspect_error(const Throwable* t) @nogc nothrow
         cast(int) t.msg.length,           t.msg.ptr);
 }
 
-extern(C) nothrow:
+extern(C) nothrow @trusted:
 
 SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 {
+    import core.stdc.stdlib : malloc;
+    import core.lifetime    : emplace;
+
     try {
         Runtime.initialize();
     } catch (Throwable t) {
         inspect_error(&t);
-        return SDL_AppResult.SDL_APP_FAILURE;
+        return SDL_AppResult.Failure;
     }
 
-    auto state = new App_State;
-    *appstate  = cast(void*) state;
+    auto mem = malloc(Vex_State.sizeof)[0 .. Vex_State.sizeof];
+    *appstate = emplace!Vex_State(mem);
 
     sdl_check(SDL_Init(SDL_INIT_VIDEO));
     sdl_check(SDL_CreateWindowAndRenderer(
         "vex", 1280, 720,
-        SDL_WindowFlags.SDL_WINDOW_RESIZABLE,
-        &state.window,
-        &state.renderer
+        SDL_WindowFlags.Resizable,
+        &(cast(Vex_State*) *appstate).window,
+        &(cast(Vex_State*) *appstate).renderer
     ));
 
-    return SDL_AppResult.SDL_APP_CONTINUE;
+    return SDL_AppResult.Continue;
 }
 
 SDL_AppResult SDL_AppIterate(void* appstate)
 {
-    auto state = cast(App_State*) appstate;
+    auto state = cast(Vex_State*) appstate;
 
     SDL_SetRenderDrawColor(state.renderer, 0, 0, 0, 255);
     SDL_RenderClear(state.renderer);
     SDL_RenderPresent(state.renderer);
 
-    return SDL_AppResult.SDL_APP_CONTINUE;
+    return SDL_AppResult.Continue;
 }
 
 SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 {
-    if (event.type == SDL_EVENT_QUIT)
-        return SDL_AppResult.SDL_APP_SUCCESS;
-    return SDL_AppResult.SDL_APP_CONTINUE;
+    if (event.type == SDL_Event_Type.Quit)
+        return SDL_AppResult.Success;
+    return SDL_AppResult.Continue;
 }
 
 void SDL_AppQuit(void* appstate, SDL_AppResult result)
 {
-    auto state = cast(App_State*) appstate;
+    import core.stdc.stdlib : free;
+    auto state = cast(Vex_State*) appstate;
     if (state) {
         SDL_DestroyRenderer(state.renderer);
         SDL_DestroyWindow(state.window);
     }
+    free(appstate);
     try {
         Runtime.terminate();
     } catch (Throwable t) {
