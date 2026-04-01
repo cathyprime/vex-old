@@ -6,12 +6,12 @@ sourcePaths "source"
 targetPath "build"
 preGenerateCommands "rdmd build.d"
 
-libs "SDL3" "GL" platform="linux"
-libs "SDL3" "opengl32" platform="windows"
+libs "vulkan" platform="linux"
+libs "vulkan-1" platform="windows"
 
 configuration "application" {
-    lflags "build/sdl3_main.o" "build/cimgui.a" platform="posix"
-    lflags "build/cimgui.lib" platform="windows"
+    lflags "build/libsdl3_main.a" "build/libSDL3.a" "build/libcimgui_static.a" platform="posix"
+    lflags "build/sdl3_main.lib" "build/SDL3-static.lib" "build/cimgui_static.lib" platform="windows"
 }
 
 configuration "unittest" {
