@@ -28,8 +28,10 @@ FetchContent_MakeAvailable(SDL3 cimgui)
 find_package(Vulkan  REQUIRED)
 find_package(Freetype REQUIRED)
 
+set(VEX_LIB_OUTPUT_DIR "${CMAKE_SOURCE_DIR}/../build")
+
 set_target_properties(SDL3-static PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}
+    ARCHIVE_OUTPUT_DIRECTORY "$<1:${VEX_LIB_OUTPUT_DIR}>"
 )
 
 add_library(cimgui_static STATIC
@@ -63,11 +65,20 @@ target_include_directories(cimgui_static PUBLIC
 )
 
 set_target_properties(cimgui_static PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}
+    ARCHIVE_OUTPUT_DIRECTORY "$<1:${VEX_LIB_OUTPUT_DIR}>"
 )
 
 target_link_libraries(cimgui_static PUBLIC
     SDL3::SDL3-static
     Vulkan::Vulkan
     Freetype::Freetype
+)
+
+# ── sdl3_main ─────────────────────────────────────────────────────────────────
+add_library(sdl3_main STATIC sdl3_main.c)
+
+target_link_libraries(sdl3_main PUBLIC SDL3::SDL3-static)
+
+set_target_properties(sdl3_main PROPERTIES
+    ARCHIVE_OUTPUT_DIRECTORY "$<1:${VEX_LIB_OUTPUT_DIR}>"
 )
