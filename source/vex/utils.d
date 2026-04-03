@@ -9,7 +9,7 @@ struct Utf8_String {
     const(char)[] opSlice() => buf[0 .. len];
 }
 
-Nullable!Utf8_String to_str(dchar utf)
+Nullable!Utf8_String to_str(dchar utf) @nogc nothrow
 {
     Utf8_String s;
 
