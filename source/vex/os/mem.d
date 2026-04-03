@@ -1,4 +1,4 @@
-module vex.os.memory;
+module vex.os.mem;
 
 @nogc nothrow:
 version(linux):
@@ -46,37 +46,46 @@ unittest {
     assert((ps & (ps - 1)) == 0);
 }
 
-@("plat_mem_reserve returns non-null")
-unittest {
-    uint ps = plat_get_pagesize();
-    void* p = plat_mem_reserve(ps);
-    assert(p !is null);
-    plat_mem_release(p, ps);
-}
+version(Have_unit_threaded) {
+    uint  g_ps;
+    void* g_p;
 
-@("plat_mem_commit makes memory writable")
-unittest {
-    uint ps = plat_get_pagesize();
-    void* p = plat_mem_reserve(ps);
-    assert(plat_mem_commit(p, ps));
-    *(cast(ubyte*) p) = 0xAB;
-    assert(*(cast(ubyte*) p) == 0xAB);
-    plat_mem_release(p, ps);
-}
+    @Setup
+    void setup()
+    {
+        g_ps = plat_get_pagesize();
+        g_p  = plat_mem_reserve(g_ps);
+    }
 
-@("plat_mem_decommit succeeds on committed page")
-unittest {
-    uint ps = plat_get_pagesize();
-    void* p = plat_mem_reserve(ps);
-    plat_mem_commit(p, ps);
-    assert(plat_mem_decommit(p, ps));
-    plat_mem_release(p, ps);
-}
+    @Shutdown
+    void shutdown()
+    {
+        if (g_p !is null)
+            plat_mem_release(g_p, g_ps);
+    }
 
-@("plat_mem_release succeeds")
-unittest {
-    uint ps = plat_get_pagesize();
-    void* p = plat_mem_reserve(ps);
-    plat_mem_commit(p, ps);
-    assert(plat_mem_release(p, ps));
+    @("plat_mem_reserve returns non-null")
+    unittest {
+        assert(g_p !is null);
+    }
+
+    @("plat_mem_commit makes memory writable")
+    unittest {
+        assert(plat_mem_commit(g_p, g_ps));
+        *(cast(ubyte*) g_p) = 0xAB;
+        assert(*(cast(ubyte*) g_p) == 0xAB);
+    }
+
+    @("plat_mem_decommit succeeds on committed page")
+    unittest {
+        plat_mem_commit(g_p, g_ps);
+        assert(plat_mem_decommit(g_p, g_ps));
+    }
+
+    @("plat_mem_release succeeds")
+    unittest {
+        plat_mem_commit(g_p, g_ps);
+        assert(plat_mem_release(g_p, g_ps));
+        g_p = null;
+    }
 }

@@ -1,2 +1,2 @@
 module vex.os;
-import vex.os.memory;
+import vex.os.mem;
