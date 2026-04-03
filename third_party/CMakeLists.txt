@@ -3,7 +3,6 @@ project(vex_third_party LANGUAGES C CXX)
 
 include(FetchContent)
 
-# ── SDL3 ──────────────────────────────────────────────────────────────────────
 FetchContent_Declare(
     SDL3
     GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
@@ -15,7 +14,6 @@ set(SDL_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL_STATIC ON  CACHE BOOL "" FORCE)
 set(SDL_TEST   OFF CACHE BOOL "" FORCE)
 
-# ── cimgui ────────────────────────────────────────────────────────────────────
 FetchContent_Declare(
     cimgui
     GIT_REPOSITORY  https://github.com/cimgui/cimgui.git
@@ -74,7 +72,6 @@ target_link_libraries(cimgui_static PUBLIC
     Freetype::Freetype
 )
 
-# ── sdl3_main ─────────────────────────────────────────────────────────────────
 add_library(sdl3_main STATIC sdl3_main.c)
 
 target_link_libraries(sdl3_main PUBLIC SDL3::SDL3-static)

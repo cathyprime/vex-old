@@ -1,6 +1,8 @@
 module sdl;
 
-T sdl_check(T)(T val) nothrow @nogc
+@nogc nothrow:
+
+T sdl_check(T)(T val)
  {
      import std.traits : isPointer;
      static if (isPointer!T)
@@ -14,7 +16,7 @@ T sdl_check(T)(T val) nothrow @nogc
      return val;
 }
 
-extern(C) @nogc nothrow:
+extern(C):
 
 alias SDL_Window    = void;
 alias SDL_GLContext = void*;
