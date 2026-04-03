@@ -46,19 +46,20 @@ unittest {
     assert((ps & (ps - 1)) == 0);
 }
 
-version(Have_unit_threaded)
-{
+version(Have_unit_threaded) {
     uint  g_ps;
     void* g_p;
 
     @Setup
-    void setup() {
+    void setup()
+    {
         g_ps = plat_get_pagesize();
         g_p  = plat_mem_reserve(g_ps);
     }
 
     @Shutdown
-    void shutdown() {
+    void shutdown()
+    {
         if (g_p !is null)
             plat_mem_release(g_p, g_ps);
     }
@@ -85,6 +86,6 @@ version(Have_unit_threaded)
     unittest {
         plat_mem_commit(g_p, g_ps);
         assert(plat_mem_release(g_p, g_ps));
-        g_p = null; // prevent double-release in shutdown
+        g_p = null;
     }
 }
