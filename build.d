@@ -4,7 +4,6 @@ import std.stdio   : writeln;
 
 void main()
 {
-    checkDeps();
     buildThirdParty();
 }
 
@@ -27,6 +26,19 @@ void buildThirdParty()
 
     immutable buildDir = "build/third_party";
 
+    if (!exists("build/")) {
+        writeln("no build");
+    }
+    if (!exists("build/" ~ sdlLib)) {
+        writeln("no build/" ~ sdlLib);
+    }
+    if (!exists("build/" ~ cimguiLib)) {
+        writeln("no build/" ~ cimguiLib);
+    }
+    if (!exists("build/" ~ mainLib)) {
+        writeln("no build/" ~ mainLib);
+    }
+
     if (exists("build/" ~ sdlLib) && exists("build/" ~ cimguiLib) && exists("build/" ~ mainLib)) return;
 
     writeln("[build] third_party");
@@ -39,22 +51,10 @@ void buildThirdParty()
 
     run(["cmake",
          "--build", buildDir,
-         "--config", "Release"]);
+         "--config", "Release",
+         "--parallel"]);
 
     writeln("[build] third_party done");
-}
-
-void checkDeps()
-{
-    import std.process : execute;
-    import core.stdc.stdlib : exit;
-
-    auto r = execute(["pkg-config", "--exists", "sdl3"]);
-    if (r.status != 0)
-    {
-        writeln("error: SDL3 not found. Install it first");
-        exit(1);
-    }
 }
 
 void run(string[] cmd)

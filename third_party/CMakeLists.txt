@@ -14,6 +14,8 @@ set(SDL_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL_STATIC ON  CACHE BOOL "" FORCE)
 set(SDL_TEST   OFF CACHE BOOL "" FORCE)
 
+FetchContent_MakeAvailable(SDL3)
+
 FetchContent_Declare(
     cimgui
     GIT_REPOSITORY  https://github.com/cimgui/cimgui.git
@@ -21,7 +23,7 @@ FetchContent_Declare(
     GIT_SUBMODULES  "imgui"
 )
 
-FetchContent_MakeAvailable(SDL3 cimgui)
+FetchContent_MakeAvailable(cimgui)
 
 find_package(Vulkan  REQUIRED)
 find_package(Freetype REQUIRED)
