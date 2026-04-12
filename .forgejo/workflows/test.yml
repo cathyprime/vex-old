@@ -11,17 +11,28 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        # run: git -c http.sslVerify=false clone ${{ env.GITHUB_SERVER_URL }}/${{ env.GITHUB_REPOSITORY }}.git . && git checkout ${{ env.GITHUB_SHA }}
-      - name: Cache third-party deps
-        uses: actions/cache@v4
-        with:
-          path: |
-            build/libSDL3.a
-            build/libcimgui_static.a
-            build/libsdl3_main.a
-          key: third-party-${{ runner.os }}-${{ hashFiles('third_party/CMakeLists.txt') }}
+      - name: Restore third-party libs from package registry
+        run: |
+          HASH=$(sha256sum third_party/CMakeLists.txt | cut -c1-12)
+          PKG_URL="${{ env.GITHUB_SERVER_URL }}/api/packages/${{ github.repository_owner }}/generic/vex-third-party/${HASH}-linux/libs.tar.gz"
+          mkdir -p build
+          if curl -sf -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+               -o /tmp/libs.tar.gz "$PKG_URL"; then
+            tar -xzf /tmp/libs.tar.gz -C build/
+            echo "LIBS_RESTORED=true" >> "$GITHUB_ENV"
+          else
+            echo "LIBS_RESTORED=false" >> "$GITHUB_ENV"
+          fi
       - name: Run tests
         run: |
           source ~/dlang/dmd-*/activate
           rdmd build.d
           dub test --compiler=dmd
+      - name: Publish third-party libs to package registry
+        if: env.LIBS_RESTORED == 'false'
+        run: |
+          HASH=$(sha256sum third_party/CMakeLists.txt | cut -c1-12)
+          PKG_URL="${{ env.GITHUB_SERVER_URL }}/api/packages/${{ github.repository_owner }}/generic/vex-third-party/${HASH}-linux/libs.tar.gz"
+          tar -czf /tmp/libs.tar.gz -C build/ libSDL3.a libcimgui_static.a libsdl3_main.a
+          curl -sf -X PUT -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+               -T /tmp/libs.tar.gz "$PKG_URL"
