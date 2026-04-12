@@ -14,18 +14,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Cache dub packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.dub
+          key: dub-${{ hashFiles('dub.selections.json') }}
+
       - name: Build third-party libs
         run: |
-          mkdir -p build
-          cmake -S third_party -B build/third_party -DCMAKE_BUILD_TYPE=Release
-          cmake --build build/third_party --parallel
+          source ~/dlang/dmd-*/activate
+          rdmd build.d
 
-      - name: Package and upload to registry
+      - name: Publish to package registry
         run: |
-          HASH=$(sha256sum third_party/CMakeLists.txt | cut -d' ' -f1 | cut -c1-12)
-          tar -czf /tmp/libs.tar.gz -C build/ $(ls build/*.a)
-          curl -sfk \
-            -H "Authorization: token ${{ secrets.GITEA_TOKEN }}" \
-            -T /tmp/libs.tar.gz \
-            "${{ forgejo.server_url }}/api/packages/${{ forgejo.repository_owner }}/generic/vex-third-party/${HASH}-linux/libs.tar.gz"
-          echo "Uploaded as ${HASH}-linux"
+          source ~/dlang/dmd-*/activate
+          FORGEJO_TOKEN="${{ secrets.FORGEJO_TOKEN }}" \
+          FORGEJO_URL="${{ forgejo.server_url }}" \
+          rdmd --force scripts/publish_deps.d

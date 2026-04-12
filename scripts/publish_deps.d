@@ -19,69 +19,75 @@ void main(string[] args)
     string forgejo, owner;
     parseRemote(remoteUrl, forgejo, owner);
 
-    // FORGEJO_URL env var overrides the derived URL (needed when SSH host differs from web host)
     immutable forgejoEnv = environment.get("FORGEJO_URL", "");
     if (forgejoEnv.length > 0) forgejo = forgejoEnv;
 
-    // Hash of CMakeLists.txt matches what sha256sum produces (lowercase hex)
     auto raw     = cast(ubyte[]) read("third_party/CMakeLists.txt");
     immutable hash    = toHexString(digest!SHA256(raw)).idup.toLower[0 .. 12];
     immutable ver     = hash ~ "-linux";
     immutable pkgUrl  = forgejo ~ "/api/packages/" ~ owner
                       ~ "/generic/vex-third-party/" ~ ver ~ "/libs.tar.gz";
 
+    immutable latestVer    = "latest-linux";
+    immutable latestPkgUrl = forgejo ~ "/api/packages/" ~ owner
+                           ~ "/generic/vex-third-party/" ~ latestVer ~ "/libs.tar.gz";
+    immutable latestApiUrl = forgejo ~ "/api/v1/packages/" ~ owner
+                           ~ "/generic/vex-third-party/" ~ latestVer;
+
     writefln("==> Remote:  %s", remoteUrl);
     writefln("==> Forgejo: %s", forgejo);
     writefln("==> Owner:   %s", owner);
     writefln("==> Version: %s", ver);
 
-    if (packageExists(pkgUrl, token))
-    {
-        writeln("==> Already published, nothing to do.");
-        writeln("    To force re-upload, delete the package version in Forgejo first.");
-        return;
-    }
-
-    build();
-
     foreach (lib; ["build/libSDL3.a", "build/libcimgui_static.a", "build/libsdl3_main.a"])
-        enforce(exists(lib), "ERROR: " ~ lib ~ " not found after build");
+        enforce(exists(lib), "ERROR: " ~ lib ~ " not found");
 
-    run(["tar", "-czf", "/tmp/vex-libs.tar.gz", "-C", "build/",
+    run(["tar", "-czf", "build/libs.tar.gz", "-C", "build/",
          "libSDL3.a", "libcimgui_static.a", "libsdl3_main.a"]);
+    run(["file", "build/libs.tar.gz"]);
 
-    writefln("==> Uploading to %s ...", pkgUrl);
-    upload(pkgUrl, token, "/tmp/vex-libs.tar.gz");
+    if (!packageExists(pkgUrl, token))
+    {
+        writefln("==> Uploading to %s ...", pkgUrl);
+        upload(pkgUrl, token, "build/libs.tar.gz");
+    }
+    else
+        writeln("==> Hash version already published, skipping.");
 
-    writefln("==> Done. Published as version: %s", ver);
-}
+    writefln("==> Updating latest (%s) ...", latestVer);
+    deletePackage(latestApiUrl, token);
+    upload(latestPkgUrl, token, "build/libs.tar.gz");
 
-void build()
-{
-    immutable buildDir = "build/third_party";
-    mkdirRecurse(buildDir);
-    writeln("==> Building third-party libs...");
-    run(["cmake", "-S", "third_party", "-B", buildDir, "-DCMAKE_BUILD_TYPE=Release"]);
-    run(["cmake", "--build", buildDir, "--config", "Release", "--parallel"]);
-    writeln("==> Build done.");
+    writefln("==> Done. Published as %s and %s", ver, latestVer);
 }
 
 bool packageExists(string url, string token)
 {
-    auto r = execute(["curl", "-sfk", "-o", "/dev/null", "-w", "%{http_code}",
-                      "-H", "Authorization: token " ~ token, url]);
+    import std.array : join, replace;
+    auto cmd = ["curl", "-sfkL", "-o", "/dev/null", "-w", "%{http_code}",
+                "-H", "Authorization: token " ~ token, url];
+    writeln("[CMD] :: ", cmd.join(" ").replace(token, "***"));
+    auto r = execute(cmd);
     return r.status == 0 && r.output.strip() == "200";
+}
+
+void deletePackage(string apiUrl, string token)
+{
+    import std.array : join, replace;
+    auto cmd = ["curl", "-sfk", "-X", "DELETE",
+                "-H", "Authorization: token " ~ token, apiUrl];
+    writeln("[CMD] :: ", cmd.join(" ").replace(token, "***"));
+    auto r = execute(cmd);
+    // 404 is fine, package didn't exist yet
 }
 
 void upload(string url, string token, string filepath)
 {
-    string[] cmd = ["curl", "-sfk", "-X", "PUT",
+    import std.array : join, replace;
+    string[] cmd = ["curl", "-fk",
                     "-H", "Authorization: token " ~ token,
-                    "-H", "Content-Type: application/octet-stream",
-                    "-T", filepath, url];
-    // print command with masked token
-    import std.array : join;
-    writeln("[CMD] :: curl -sfk -X PUT -H 'Authorization: token ***' -H 'Content-Type: application/octet-stream' -T ", filepath, " ", url);
+                    "--upload-file", filepath, url];
+    writeln("[CMD] :: ", cmd.join(" ").replace(token, "***"));
     auto pid = spawnProcess(cmd);
     enforce(wait(pid) == 0, "curl upload failed");
 }
@@ -95,15 +101,12 @@ string gitRemoteUrl()
 
 void parseRemote(string url, out string forgejo, out string owner)
 {
-    // ssh://git@host:port/owner/repo.git
     auto m = url.matchFirst(regex(`^ssh://[^@]+@([^:/]+)(:\d+)?/([^/]+)`));
     if (m) { forgejo = "https://" ~ m[1] ~ m[2]; owner = m[3]; return; }
 
-    // https://host/owner/repo.git
     m = url.matchFirst(regex(`^https?://([^/]+)/([^/]+)`));
     if (m) { forgejo = "https://" ~ m[1]; owner = m[2]; return; }
 
-    // git@host:owner/repo.git
     m = url.matchFirst(regex(`^[^@]+@([^:]+):([^/]+)`));
     if (m) { forgejo = "https://" ~ m[1]; owner = m[2]; return; }
 
