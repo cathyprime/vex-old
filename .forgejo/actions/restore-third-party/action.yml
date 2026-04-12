@@ -16,8 +16,10 @@ runs:
         mkdir -p build
         rm -f /tmp/libs.tar.gz
         download() {
+          echo "==> Trying $1"
           HTTP=$(curl -skL -o /tmp/libs.tar.gz -w "%{http_code}" \
                    -H "Authorization: token ${{ inputs.token }}" "$1")
+          echo "==> HTTP $HTTP"
           [ "$HTTP" = "200" ]
         }
         if download "${BASE_URL}/${HASH}-linux/libs.tar.gz" \
