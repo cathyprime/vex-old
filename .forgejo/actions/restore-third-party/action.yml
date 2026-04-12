@@ -14,9 +14,15 @@ runs:
         HASH=$(sha256sum third_party/CMakeLists.txt | cut -d' ' -f1 | cut -c1-12)
         BASE_URL="${{ forgejo.server_url }}/api/packages/${{ forgejo.repository_owner }}/generic/vex-third-party"
         mkdir -p build
-        curl -sfk -H "Authorization: token ${{ inputs.token }}" \
-             -o /tmp/libs.tar.gz "${BASE_URL}/${HASH}-linux/libs.tar.gz" \
-        || curl -sfk -H "Authorization: token ${{ inputs.token }}" \
-             -o /tmp/libs.tar.gz "${BASE_URL}/latest-linux/libs.tar.gz" \
-        || { echo "WARNING: no cached libs found in registry, build will run cmake"; exit 0; }
-        tar -xzf /tmp/libs.tar.gz -C build/
+        rm -f /tmp/libs.tar.gz
+        download() {
+          HTTP=$(curl -sk -o /tmp/libs.tar.gz -w "%{http_code}" \
+                   -H "Authorization: token ${{ inputs.token }}" "$1")
+          [ "$HTTP" = "200" ]
+        }
+        if download "${BASE_URL}/${HASH}-linux/libs.tar.gz" \
+        || download "${BASE_URL}/latest-linux/libs.tar.gz"; then
+          tar -xzf /tmp/libs.tar.gz -C build/
+        else
+          echo "WARNING: no cached libs found in registry, build will run cmake"
+        fi
