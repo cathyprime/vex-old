@@ -39,10 +39,8 @@ void main(string[] args)
     writefln("==> Owner:   %s", owner);
     writefln("==> Version: %s", ver);
 
-    build();
-
     foreach (lib; ["build/libSDL3.a", "build/libcimgui_static.a", "build/libsdl3_main.a"])
-        enforce(exists(lib), "ERROR: " ~ lib ~ " not found after build");
+        enforce(exists(lib), "ERROR: " ~ lib ~ " not found");
 
     run(["tar", "-czf", "/tmp/vex-libs.tar.gz", "-C", "build/",
          "libSDL3.a", "libcimgui_static.a", "libsdl3_main.a"]);
@@ -60,16 +58,6 @@ void main(string[] args)
     upload(latestPkgUrl, token, "/tmp/vex-libs.tar.gz");
 
     writefln("==> Done. Published as %s and %s", ver, latestVer);
-}
-
-void build()
-{
-    immutable buildDir = "build/third_party";
-    mkdirRecurse(buildDir);
-    writeln("==> Building third-party libs...");
-    run(["cmake", "-S", "third_party", "-B", buildDir, "-DCMAKE_BUILD_TYPE=Release"]);
-    run(["cmake", "--build", buildDir, "--config", "Release", "--parallel"]);
-    writeln("==> Build done.");
 }
 
 bool packageExists(string url, string token)
