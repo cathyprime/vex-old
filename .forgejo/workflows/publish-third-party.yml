@@ -17,6 +17,6 @@ jobs:
       - name: Publish
         run: |
           source ~/dlang/dmd-*/activate
-          FORGEJO_TOKEN="${{ secrets.GITEA_TOKEN }}" \
+          FORGEJO_TOKEN="${{ secrets.FORGEJO_TOKEN }}" \
           FORGEJO_URL="${{ forgejo.server_url }}" \
           rdmd scripts/publish_deps.d
