@@ -42,21 +42,21 @@ void main(string[] args)
     foreach (lib; ["build/libSDL3.a", "build/libcimgui_static.a", "build/libsdl3_main.a"])
         enforce(exists(lib), "ERROR: " ~ lib ~ " not found");
 
-    run(["tar", "-czf", "/tmp/vex-libs.tar.gz", "-C", "build/",
+    run(["tar", "-czf", "build/libs.tar.gz", "-C", "build/",
          "libSDL3.a", "libcimgui_static.a", "libsdl3_main.a"]);
-    run(["file", "/tmp/vex-libs.tar.gz"]);
+    run(["file", "build/libs.tar.gz"]);
 
     if (!packageExists(pkgUrl, token))
     {
         writefln("==> Uploading to %s ...", pkgUrl);
-        upload(pkgUrl, token, "/tmp/vex-libs.tar.gz");
+        upload(pkgUrl, token, "build/libs.tar.gz");
     }
     else
         writeln("==> Hash version already published, skipping.");
 
     writefln("==> Updating latest (%s) ...", latestVer);
     deletePackage(latestApiUrl, token);
-    upload(latestPkgUrl, token, "/tmp/vex-libs.tar.gz");
+    upload(latestPkgUrl, token, "build/libs.tar.gz");
 
     writefln("==> Done. Published as %s and %s", ver, latestVer);
 }
