@@ -85,8 +85,8 @@ void upload(string url, string token, string filepath)
 {
     import std.array : join, replace;
     string[] cmd = ["curl", "-sfk",
-                    "-H", "Authorization: token " ~ token,
-                    "-T", filepath, url];
+                    "--user", "forgejo:" ~ token,
+                    "--upload-file", filepath, url];
     writeln("[CMD] :: ", cmd.join(" ").replace(token, "***"));
     auto pid = spawnProcess(cmd);
     enforce(wait(pid) == 0, "curl upload failed");
