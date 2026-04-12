@@ -1,4 +1,4 @@
-name: test
+name: ci
 
 on:
   pull_request:
@@ -6,7 +6,19 @@ on:
     branches: [main]
 
 jobs:
+  build:
+    runs-on: native
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build
+        run: |
+          source ~/dlang/dmd-*/activate
+          rdmd build.d
+          dub build --compiler=dmd
+
   unit-tests:
+    needs: build
     runs-on: native
     steps:
       - name: Checkout
