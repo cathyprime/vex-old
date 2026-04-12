@@ -13,26 +13,15 @@ jobs:
         uses: actions/checkout@v4
       - name: Restore third-party libs from package registry
         run: |
-          HASH=$(sha256sum third_party/CMakeLists.txt | cut -c1-12)
-          PKG_URL="${{ env.GITHUB_SERVER_URL }}/api/packages/${{ github.repository_owner }}/generic/vex-third-party/${HASH}-linux/libs.tar.gz"
+          HASH=$(sha256sum third_party/CMakeLists.txt | cut -d' ' -f1 | cut -c1-12)
+          PKG_URL="${{ gitea.server_url }}/api/packages/${{ gitea.repository_owner }}/generic/vex-third-party/${HASH}-linux/libs.tar.gz"
           mkdir -p build
-          if curl -sf -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
-               -o /tmp/libs.tar.gz "$PKG_URL"; then
-            tar -xzf /tmp/libs.tar.gz -C build/
-            echo "LIBS_RESTORED=true" >> "$GITHUB_ENV"
-          else
-            echo "LIBS_RESTORED=false" >> "$GITHUB_ENV"
-          fi
+          curl -sfk -H "Authorization: token ${{ secrets.GITEA_TOKEN }}" \
+               -o /tmp/libs.tar.gz "$PKG_URL" \
+          && tar -xzf /tmp/libs.tar.gz -C build/ \
+          || echo "WARNING: third-party libs not found in registry, build will run cmake"
       - name: Run tests
         run: |
           source ~/dlang/dmd-*/activate
           rdmd build.d
           dub test --compiler=dmd
-      - name: Publish third-party libs to package registry
-        if: env.LIBS_RESTORED == 'false'
-        run: |
-          HASH=$(sha256sum third_party/CMakeLists.txt | cut -c1-12)
-          PKG_URL="${{ env.GITHUB_SERVER_URL }}/api/packages/${{ github.repository_owner }}/generic/vex-third-party/${HASH}-linux/libs.tar.gz"
-          tar -czf /tmp/libs.tar.gz -C build/ libSDL3.a libcimgui_static.a libsdl3_main.a
-          curl -sf -X PUT -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
-               -T /tmp/libs.tar.gz "$PKG_URL"
