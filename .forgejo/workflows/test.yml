@@ -11,15 +11,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        # run: git -c http.sslVerify=false clone ${{ env.GITHUB_SERVER_URL }}/${{ env.GITHUB_REPOSITORY }}.git . && git checkout ${{ env.GITHUB_SHA }}
-      - name: Cache third-party deps
-        uses: actions/cache@v4
-        with:
-          path: |
-            build/libSDL3.a
-            build/libcimgui_static.a
-            build/libsdl3_main.a
-          key: third-party-${{ runner.os }}-${{ hashFiles('third_party/CMakeLists.txt') }}
+      - name: Restore third-party libs from package registry
+        run: |
+          HASH=$(sha256sum third_party/CMakeLists.txt | cut -d' ' -f1 | cut -c1-12)
+          PKG_URL="${{ forgejo.server_url }}/api/packages/${{ forgejo.repository_owner }}/generic/vex-third-party/${HASH}-linux/libs.tar.gz"
+          mkdir -p build
+          curl -sfk -H "Authorization: token ${{ secrets.GITEA_TOKEN }}" \
+               -o /tmp/libs.tar.gz "$PKG_URL" \
+          && tar -xzf /tmp/libs.tar.gz -C build/ \
+          || echo "WARNING: third-party libs not found in registry, build will run cmake"
       - name: Run tests
         run: |
           source ~/dlang/dmd-*/activate
