@@ -24,12 +24,12 @@ runs:
         }
         if download "${BASE_URL}/${HASH}-linux/libs.tar.gz" \
         || download "${BASE_URL}/latest-linux/libs.tar.gz"; then
-          python3 -c "
+          python3 - <<'PYEOF'
 data = open('/tmp/libs.tar.gz','rb').read()
 sep = data.find(b'\r\n\r\n')
 if sep != -1 and not data.startswith(b'\x1f\x8b'):
     open('/tmp/libs.tar.gz','wb').write(data[sep+4:])
-"
+PYEOF
           tar -xzf /tmp/libs.tar.gz -C build/
         else
           echo "WARNING: no cached libs found in registry, build will run cmake"

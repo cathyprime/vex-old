@@ -44,6 +44,7 @@ void main(string[] args)
 
     run(["tar", "-czf", "/tmp/vex-libs.tar.gz", "-C", "build/",
          "libSDL3.a", "libcimgui_static.a", "libsdl3_main.a"]);
+    run(["file", "/tmp/vex-libs.tar.gz"]);
 
     if (!packageExists(pkgUrl, token))
     {
@@ -73,7 +74,7 @@ bool packageExists(string url, string token)
 void deletePackage(string apiUrl, string token)
 {
     import std.array : join, replace;
-    auto cmd = ["curl", "-sfkL", "-X", "DELETE",
+    auto cmd = ["curl", "-sfk", "-X", "DELETE",
                 "-H", "Authorization: token " ~ token, apiUrl];
     writeln("[CMD] :: ", cmd.join(" ").replace(token, "***"));
     auto r = execute(cmd);
@@ -82,7 +83,7 @@ void deletePackage(string apiUrl, string token)
 
 void upload(string url, string token, string filepath)
 {
-    string[] cmd = ["curl", "-fkL", "-X", "PUT",
+    string[] cmd = ["curl", "-sfk", "-X", "PUT",
                     "-H", "Authorization: token " ~ token,
                     "-H", "Content-Type: application/octet-stream",
                     "-T", filepath, url];
