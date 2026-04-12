@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: native
+    runs-on: linux
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,7 +28,7 @@ jobs:
 
   unit-tests:
     needs: build
-    runs-on: native
+    runs-on: linux
     steps:
       - name: Checkout
         uses: actions/checkout@v4
