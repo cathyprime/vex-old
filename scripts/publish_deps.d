@@ -83,13 +83,11 @@ void deletePackage(string apiUrl, string token)
 
 void upload(string url, string token, string filepath)
 {
-    string[] cmd = ["curl", "-sfk", "-X", "PUT",
-                    "-H", "Authorization: token " ~ token,
-                    "-H", "Content-Type: application/octet-stream",
-                    "-T", filepath, url];
     import std.array : join, replace;
-    auto printCmd = cmd.join(" ").replace(token, "***");
-    writeln("[CMD] :: ", printCmd);
+    string[] cmd = ["curl", "-sfk",
+                    "-H", "Authorization: token " ~ token,
+                    "-T", filepath, url];
+    writeln("[CMD] :: ", cmd.join(" ").replace(token, "***"));
     auto pid = spawnProcess(cmd);
     enforce(wait(pid) == 0, "curl upload failed");
 }
