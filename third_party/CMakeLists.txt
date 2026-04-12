@@ -19,7 +19,7 @@ FetchContent_MakeAvailable(SDL3)
 FetchContent_Declare(
     cimgui
     GIT_REPOSITORY  https://github.com/cimgui/cimgui.git
-    GIT_TAG         1.92.6
+    GIT_TAG         1.92.7
     GIT_SUBMODULES  "imgui"
 )
 
