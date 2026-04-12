@@ -84,8 +84,8 @@ void deletePackage(string apiUrl, string token)
 void upload(string url, string token, string filepath)
 {
     import std.array : join, replace;
-    string[] cmd = ["curl", "-sfk",
-                    "--user", "forgejo:" ~ token,
+    string[] cmd = ["curl", "-fk",
+                    "-H", "Authorization: token " ~ token,
                     "--upload-file", filepath, url];
     writeln("[CMD] :: ", cmd.join(" ").replace(token, "***"));
     auto pid = spawnProcess(cmd);
