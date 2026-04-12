@@ -62,15 +62,21 @@ void main(string[] args)
 
 bool packageExists(string url, string token)
 {
-    auto r = execute(["curl", "-sfkL", "-o", "/dev/null", "-w", "%{http_code}",
-                      "-H", "Authorization: token " ~ token, url]);
+    import std.array : join, replace;
+    auto cmd = ["curl", "-sfkL", "-o", "/dev/null", "-w", "%{http_code}",
+                "-H", "Authorization: token " ~ token, url];
+    writeln("[CMD] :: ", cmd.join(" ").replace(token, "***"));
+    auto r = execute(cmd);
     return r.status == 0 && r.output.strip() == "200";
 }
 
 void deletePackage(string apiUrl, string token)
 {
-    auto r = execute(["curl", "-sfk", "-X", "DELETE",
-                      "-H", "Authorization: token " ~ token, apiUrl]);
+    import std.array : join, replace;
+    auto cmd = ["curl", "-sfkL", "-X", "DELETE",
+                "-H", "Authorization: token " ~ token, apiUrl];
+    writeln("[CMD] :: ", cmd.join(" ").replace(token, "***"));
+    auto r = execute(cmd);
     // 404 is fine, package didn't exist yet
 }
 
@@ -80,8 +86,9 @@ void upload(string url, string token, string filepath)
                     "-H", "Authorization: token " ~ token,
                     "-H", "Content-Type: application/octet-stream",
                     "-T", filepath, url];
-    import std.array : join;
-    writeln("[CMD] :: curl -sfk -X PUT -H 'Authorization: token ***' -H 'Content-Type: application/octet-stream' -T ", filepath, " ", url);
+    import std.array : join, replace;
+    auto printCmd = cmd.join(" ").replace(token, "***");
+    writeln("[CMD] :: ", printCmd);
     auto pid = spawnProcess(cmd);
     enforce(wait(pid) == 0, "curl upload failed");
 }
