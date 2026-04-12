@@ -39,13 +39,6 @@ void main(string[] args)
     writefln("==> Owner:   %s", owner);
     writefln("==> Version: %s", ver);
 
-    if (packageExists(pkgUrl, token))
-    {
-        writeln("==> Already published, nothing to do.");
-        writeln("    To force re-upload, delete the package version in Forgejo first.");
-        return;
-    }
-
     build();
 
     foreach (lib; ["build/libSDL3.a", "build/libcimgui_static.a", "build/libsdl3_main.a"])
@@ -54,8 +47,13 @@ void main(string[] args)
     run(["tar", "-czf", "/tmp/vex-libs.tar.gz", "-C", "build/",
          "libSDL3.a", "libcimgui_static.a", "libsdl3_main.a"]);
 
-    writefln("==> Uploading to %s ...", pkgUrl);
-    upload(pkgUrl, token, "/tmp/vex-libs.tar.gz");
+    if (!packageExists(pkgUrl, token))
+    {
+        writefln("==> Uploading to %s ...", pkgUrl);
+        upload(pkgUrl, token, "/tmp/vex-libs.tar.gz");
+    }
+    else
+        writeln("==> Hash version already published, skipping.");
 
     writefln("==> Updating latest (%s) ...", latestVer);
     deletePackage(latestApiUrl, token);
