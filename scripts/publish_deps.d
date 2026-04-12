@@ -74,7 +74,7 @@ void build()
 
 bool packageExists(string url, string token)
 {
-    auto r = execute(["curl", "-sfk", "-o", "/dev/null", "-w", "%{http_code}",
+    auto r = execute(["curl", "-sfkL", "-o", "/dev/null", "-w", "%{http_code}",
                       "-H", "Authorization: token " ~ token, url]);
     return r.status == 0 && r.output.strip() == "200";
 }
@@ -88,7 +88,7 @@ void deletePackage(string apiUrl, string token)
 
 void upload(string url, string token, string filepath)
 {
-    string[] cmd = ["curl", "-sfk", "-X", "PUT",
+    string[] cmd = ["curl", "-sfkL", "-X", "PUT",
                     "-H", "Authorization: token " ~ token,
                     "-H", "Content-Type: application/octet-stream",
                     "-T", filepath, url];
