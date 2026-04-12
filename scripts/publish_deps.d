@@ -82,7 +82,7 @@ void deletePackage(string apiUrl, string token)
 
 void upload(string url, string token, string filepath)
 {
-    string[] cmd = ["curl", "-sfkL", "-X", "PUT",
+    string[] cmd = ["curl", "-fkL", "-X", "PUT",
                     "-H", "Authorization: token " ~ token,
                     "-H", "Content-Type: application/octet-stream",
                     "-T", filepath, url];
