@@ -27,12 +27,12 @@ jobs:
           API_URL="${{ forgejo.server_url }}/api/v1/packages/${{ forgejo.repository_owner }}/generic/vex-third-party"
           tar -czf /tmp/libs.tar.gz -C build/ $(cd build && ls *.a)
           for VERSION in "${HASH}-linux" "latest-linux"; do
-            # delete existing version first (ignore 404)
             curl -sfk -X DELETE \
               -H "Authorization: token ${{ secrets.GITEA_TOKEN }}" \
               "${API_URL}/${VERSION}" || true
-            curl -sfk \
+            curl -sfk -X PUT \
               -H "Authorization: token ${{ secrets.GITEA_TOKEN }}" \
+              -H "Content-Type: application/octet-stream" \
               -T /tmp/libs.tar.gz \
               "${BASE_URL}/${VERSION}/libs.tar.gz"
           done
