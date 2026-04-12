@@ -14,9 +14,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Publish
+      - name: Cache dub packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.dub
+          key: dub-${{ hashFiles('dub.selections.json') }}
+
+      - name: Build third-party libs
         run: |
           source ~/dlang/dmd-*/activate
-          FORGEJO_TOKEN="${{ secrets.FORGEJO_TOKEN }}" \
+          rdmd build.d
+
+      - name: Publish to package registry
+        run: |
+          source ~/dlang/dmd-*/activate
+          FORGEJO_TOKEN="${{ secrets.GITEA_TOKEN }}" \
           FORGEJO_URL="${{ forgejo.server_url }}" \
           rdmd scripts/publish_deps.d

@@ -19,16 +19,20 @@ void main(string[] args)
     string forgejo, owner;
     parseRemote(remoteUrl, forgejo, owner);
 
-    // FORGEJO_URL env var overrides the derived URL (needed when SSH host differs from web host)
     immutable forgejoEnv = environment.get("FORGEJO_URL", "");
     if (forgejoEnv.length > 0) forgejo = forgejoEnv;
 
-    // Hash of CMakeLists.txt matches what sha256sum produces (lowercase hex)
     auto raw     = cast(ubyte[]) read("third_party/CMakeLists.txt");
     immutable hash    = toHexString(digest!SHA256(raw)).idup.toLower[0 .. 12];
     immutable ver     = hash ~ "-linux";
     immutable pkgUrl  = forgejo ~ "/api/packages/" ~ owner
                       ~ "/generic/vex-third-party/" ~ ver ~ "/libs.tar.gz";
+
+    immutable latestVer    = "latest-linux";
+    immutable latestPkgUrl = forgejo ~ "/api/packages/" ~ owner
+                           ~ "/generic/vex-third-party/" ~ latestVer ~ "/libs.tar.gz";
+    immutable latestApiUrl = forgejo ~ "/api/v1/packages/" ~ owner
+                           ~ "/generic/vex-third-party/" ~ latestVer;
 
     writefln("==> Remote:  %s", remoteUrl);
     writefln("==> Forgejo: %s", forgejo);
@@ -53,7 +57,11 @@ void main(string[] args)
     writefln("==> Uploading to %s ...", pkgUrl);
     upload(pkgUrl, token, "/tmp/vex-libs.tar.gz");
 
-    writefln("==> Done. Published as version: %s", ver);
+    writefln("==> Updating latest (%s) ...", latestVer);
+    deletePackage(latestApiUrl, token);
+    upload(latestPkgUrl, token, "/tmp/vex-libs.tar.gz");
+
+    writefln("==> Done. Published as %s and %s", ver, latestVer);
 }
 
 void build()
@@ -73,13 +81,19 @@ bool packageExists(string url, string token)
     return r.status == 0 && r.output.strip() == "200";
 }
 
+void deletePackage(string apiUrl, string token)
+{
+    auto r = execute(["curl", "-sfk", "-X", "DELETE",
+                      "-H", "Authorization: token " ~ token, apiUrl]);
+    // 404 is fine, package didn't exist yet
+}
+
 void upload(string url, string token, string filepath)
 {
     string[] cmd = ["curl", "-sfk", "-X", "PUT",
                     "-H", "Authorization: token " ~ token,
                     "-H", "Content-Type: application/octet-stream",
                     "-T", filepath, url];
-    // print command with masked token
     import std.array : join;
     writeln("[CMD] :: curl -sfk -X PUT -H 'Authorization: token ***' -H 'Content-Type: application/octet-stream' -T ", filepath, " ", url);
     auto pid = spawnProcess(cmd);
@@ -95,15 +109,12 @@ string gitRemoteUrl()
 
 void parseRemote(string url, out string forgejo, out string owner)
 {
-    // ssh://git@host:port/owner/repo.git
     auto m = url.matchFirst(regex(`^ssh://[^@]+@([^:/]+)(:\d+)?/([^/]+)`));
     if (m) { forgejo = "https://" ~ m[1] ~ m[2]; owner = m[3]; return; }
 
-    // https://host/owner/repo.git
     m = url.matchFirst(regex(`^https?://([^/]+)/([^/]+)`));
     if (m) { forgejo = "https://" ~ m[1]; owner = m[2]; return; }
 
-    // git@host:owner/repo.git
     m = url.matchFirst(regex(`^[^@]+@([^:]+):([^/]+)`));
     if (m) { forgejo = "https://" ~ m[1]; owner = m[2]; return; }
 
