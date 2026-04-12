@@ -24,7 +24,7 @@ jobs:
         run: |
           HASH=$(sha256sum third_party/CMakeLists.txt | cut -d' ' -f1 | cut -c1-12)
           BASE_URL="${{ forgejo.server_url }}/api/packages/${{ forgejo.repository_owner }}/generic/vex-third-party"
-          tar -czf /tmp/libs.tar.gz -C build/ $(ls build/*.a)
+          tar -czf /tmp/libs.tar.gz -C build/ $(cd build && ls *.a)
           for VERSION in "${HASH}-linux" "latest-linux"; do
             curl -sfk \
               -H "Authorization: token ${{ secrets.GITEA_TOKEN }}" \
