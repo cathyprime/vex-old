@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: native
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Restore third-party libs from package registry
+        uses: ./.forgejo/actions/restore-third-party
+        with:
+          token: ${{ secrets.GITEA_TOKEN }}
+      - name: Build
+        run: |
+          source ~/dlang/dmd-*/activate
+          rdmd build.d
+          dub build --compiler=dmd
+
+  unit-tests:
+    needs: build
+    runs-on: native
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Restore third-party libs from package registry
+        uses: ./.forgejo/actions/restore-third-party
+        with:
+          token: ${{ secrets.GITEA_TOKEN }}
+      - name: Run tests
+        run: |
+          source ~/dlang/dmd-*/activate
+          rdmd build.d
+          dub test --compiler=dmd
