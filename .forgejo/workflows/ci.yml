@@ -11,6 +11,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Cache dub packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.dub
+          key: dub-${{ hashFiles('dub.selections.json') }}
       - name: Restore third-party libs from package registry
         uses: ./.forgejo/actions/restore-third-party
         with:
@@ -27,6 +32,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Cache dub packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.dub
+          key: dub-${{ hashFiles('dub.selections.json') }}
       - name: Restore third-party libs from package registry
         uses: ./.forgejo/actions/restore-third-party
         with:
