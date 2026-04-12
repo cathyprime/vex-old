@@ -14,7 +14,7 @@ jobs:
       - name: Restore third-party libs from package registry
         run: |
           HASH=$(sha256sum third_party/CMakeLists.txt | cut -d' ' -f1 | cut -c1-12)
-          PKG_URL="${{ gitea.server_url }}/api/packages/${{ gitea.repository_owner }}/generic/vex-third-party/${HASH}-linux/libs.tar.gz"
+          PKG_URL="${{ github.server_url }}/api/packages/${{ github.repository_owner }}/generic/vex-third-party/${HASH}-linux/libs.tar.gz"
           mkdir -p build
           curl -sfk -H "Authorization: token ${{ secrets.GITEA_TOKEN }}" \
                -o /tmp/libs.tar.gz "$PKG_URL" \
