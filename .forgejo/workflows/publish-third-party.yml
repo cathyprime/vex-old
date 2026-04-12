@@ -14,26 +14,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build third-party libs
+      - name: Publish
         run: |
-          mkdir -p build
-          cmake -S third_party -B build/third_party -DCMAKE_BUILD_TYPE=Release
-          cmake --build build/third_party --parallel
-
-      - name: Package and upload to registry
-        run: |
-          HASH=$(sha256sum third_party/CMakeLists.txt | cut -d' ' -f1 | cut -c1-12)
-          BASE_URL="${{ forgejo.server_url }}/api/packages/${{ forgejo.repository_owner }}/generic/vex-third-party"
-          API_URL="${{ forgejo.server_url }}/api/v1/packages/${{ forgejo.repository_owner }}/generic/vex-third-party"
-          tar -czf /tmp/libs.tar.gz -C build/ $(cd build && ls *.a)
-          for VERSION in "${HASH}-linux" "latest-linux"; do
-            curl -sfk -X DELETE \
-              -H "Authorization: token ${{ secrets.GITEA_TOKEN }}" \
-              "${API_URL}/${VERSION}" || true
-            curl -sfk -X PUT \
-              -H "Authorization: token ${{ secrets.GITEA_TOKEN }}" \
-              -H "Content-Type: application/octet-stream" \
-              -T /tmp/libs.tar.gz \
-              "${BASE_URL}/${VERSION}/libs.tar.gz"
-          done
-          echo "Uploaded as ${HASH}-linux and latest-linux"
+          source ~/dlang/dmd-*/activate
+          FORGEJO_TOKEN="${{ secrets.GITEA_TOKEN }}" \
+          FORGEJO_URL="${{ forgejo.server_url }}" \
+          rdmd scripts/publish_deps.d
