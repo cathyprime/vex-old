@@ -2,6 +2,10 @@ name: publish third-party libs
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - third_party/CMakeLists.txt
 
 jobs:
   publish:
