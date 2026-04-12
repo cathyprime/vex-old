@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 jobs:
-  test:
+  unit-tests:
     runs-on: native
     steps:
       - name: Checkout
