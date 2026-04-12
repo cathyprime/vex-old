@@ -12,6 +12,7 @@ runs:
       run: |
         HASH=$(sha256sum third_party/CMakeLists.txt | cut -d' ' -f1 | cut -c1-12)
         BASE_URL="${{ forgejo.server_url }}/api/packages/${{ forgejo.repository_owner }}/generic/vex-third-party"
+        rm -rf /tmp/libs.tar.gz
         mkdir -p build
         curl -sfk -H "Authorization: token ${{ inputs.token }}" \
              -o /tmp/libs.tar.gz "${BASE_URL}/${HASH}-linux/libs.tar.gz" \
