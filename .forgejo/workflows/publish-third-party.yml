@@ -23,9 +23,12 @@ jobs:
       - name: Package and upload to registry
         run: |
           HASH=$(sha256sum third_party/CMakeLists.txt | cut -d' ' -f1 | cut -c1-12)
+          BASE_URL="${{ forgejo.server_url }}/api/packages/${{ forgejo.repository_owner }}/generic/vex-third-party"
           tar -czf /tmp/libs.tar.gz -C build/ $(ls build/*.a)
-          curl -sfk \
-            -H "Authorization: token ${{ secrets.GITEA_TOKEN }}" \
-            -T /tmp/libs.tar.gz \
-            "${{ forgejo.server_url }}/api/packages/${{ forgejo.repository_owner }}/generic/vex-third-party/${HASH}-linux/libs.tar.gz"
-          echo "Uploaded as ${HASH}-linux"
+          for VERSION in "${HASH}-linux" "latest-linux"; do
+            curl -sfk \
+              -H "Authorization: token ${{ secrets.GITEA_TOKEN }}" \
+              -T /tmp/libs.tar.gz \
+              "${BASE_URL}/${VERSION}/libs.tar.gz"
+          done
+          echo "Uploaded as ${HASH}-linux and latest-linux"

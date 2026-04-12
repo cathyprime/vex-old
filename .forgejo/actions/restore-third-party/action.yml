@@ -4,6 +4,7 @@ inputs:
   token:
     description: Forgejo token with package read access (pass secrets.GITEA_TOKEN).
     required: true
+
 runs:
   using: composite
   steps:
@@ -11,9 +12,11 @@ runs:
       shell: bash
       run: |
         HASH=$(sha256sum third_party/CMakeLists.txt | cut -d' ' -f1 | cut -c1-12)
-        PKG_URL="${{ forgejo.server_url }}/api/packages/${{ forgejo.repository_owner }}/generic/vex-third-party/${HASH}-linux/libs.tar.gz"
+        BASE_URL="${{ forgejo.server_url }}/api/packages/${{ forgejo.repository_owner }}/generic/vex-third-party"
         mkdir -p build
         curl -sfk -H "Authorization: token ${{ inputs.token }}" \
-             -o /tmp/libs.tar.gz "$PKG_URL" \
-        && tar -xzf /tmp/libs.tar.gz -C build/ \
-        || echo "WARNING: third-party libs not found in registry, build will run cmake"
+             -o /tmp/libs.tar.gz "${BASE_URL}/${HASH}-linux/libs.tar.gz" \
+        || curl -sfk -H "Authorization: token ${{ inputs.token }}" \
+             -o /tmp/libs.tar.gz "${BASE_URL}/latest-linux/libs.tar.gz" \
+        || { echo "WARNING: no cached libs found in registry, build will run cmake"; exit 0; }
+        tar -xzf /tmp/libs.tar.gz -C build/
