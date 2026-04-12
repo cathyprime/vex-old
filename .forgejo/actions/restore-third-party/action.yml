@@ -2,7 +2,7 @@ name: Restore third-party libs from package registry
 description: Downloads pre-built third-party libs from the Forgejo package registry, keyed by the CMakeLists.txt hash.
 inputs:
   token:
-    description: Forgejo token with package read access (pass secrets.GITEA_TOKEN).
+    description: Forgejo token with package read access (pass secrets.FORGEJO_TOKEN).
     required: true
 
 runs:

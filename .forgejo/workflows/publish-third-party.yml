@@ -28,6 +28,6 @@ jobs:
       - name: Publish to package registry
         run: |
           source ~/dlang/dmd-*/activate
-          FORGEJO_TOKEN="${{ secrets.GITEA_TOKEN }}" \
+          FORGEJO_TOKEN="${{ secrets.FORGEJO_TOKEN }}" \
           FORGEJO_URL="${{ forgejo.server_url }}" \
           rdmd --force scripts/publish_deps.d

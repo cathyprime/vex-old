@@ -14,7 +14,7 @@ jobs:
       - name: Restore third-party libs from package registry
         uses: ./.forgejo/actions/restore-third-party
         with:
-          token: ${{ secrets.GITEA_TOKEN }}
+          token: ${{ secrets.FORGEJO_TOKEN }}
       - name: Build
         run: |
           source ~/dlang/dmd-*/activate
@@ -30,7 +30,7 @@ jobs:
       - name: Restore third-party libs from package registry
         uses: ./.forgejo/actions/restore-third-party
         with:
-          token: ${{ secrets.GITEA_TOKEN }}
+          token: ${{ secrets.FORGEJO_TOKEN }}
       - name: Run tests
         run: |
           source ~/dlang/dmd-*/activate
