@@ -27,7 +27,6 @@ jobs:
           dub build --compiler=dmd
 
   unit-tests:
-    needs: build
     runs-on: linux
     steps:
       - name: Checkout
