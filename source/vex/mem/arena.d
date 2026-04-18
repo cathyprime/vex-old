@@ -1,6 +1,5 @@
 module vex.mem.arena;
 
-
 import core.stdc.string : memset;
 import vex.os.mem;
 
@@ -11,13 +10,13 @@ ulong align_up_pow2(ulong n, ulong p) @nogc nothrow pure { return (n + (p - 1)) 
 
 struct Mem_Arena {
     @nogc nothrow:
-private:
+    private:
     ulong m_reserve_size;
     ulong m_commit_size;
     ulong m_pos;
     ulong m_commit_pos;
 
-public:
+    public:
     static Mem_Arena* create(ulong reserve_size, ulong commit_size)
     {
         uint pagesize = plat_get_pagesize();
@@ -50,7 +49,7 @@ public:
             new_commit_pos       += m_commit_size - 1;
             new_commit_pos       -= new_commit_pos % m_commit_size;
             new_commit_pos        = new_commit_pos < m_reserve_size
-                                    ? new_commit_pos : m_reserve_size;
+            ? new_commit_pos : m_reserve_size;
 
             ubyte* mem        = cast(ubyte*) &this + m_commit_pos;
             ulong commit_size = new_commit_pos - m_commit_pos;

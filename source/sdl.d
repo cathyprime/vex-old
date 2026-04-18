@@ -3,17 +3,17 @@ module sdl;
 @nogc nothrow:
 
 T sdl_check(T)(T val)
- {
-     import std.traits : isPointer;
-     static if (isPointer!T)
-         immutable ok = val !is null;
-     else
-         immutable ok = cast(bool) val;
-     if (!ok) {
-         SDL_Log("SDL error: %s", SDL_GetError());
-         assert(0);
-     }
-     return val;
+{
+    import std.traits : isPointer;
+    static if (isPointer!T)
+    immutable ok = val !is null;
+    else
+    immutable ok = cast(bool) val;
+    if (!ok) {
+        SDL_Log("SDL error: %s", SDL_GetError());
+        assert(0);
+    }
+    return val;
 }
 
 extern(C):

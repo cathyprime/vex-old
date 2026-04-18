@@ -10,10 +10,10 @@ void inspect_error(const Throwable* t) @nogc nothrow
     import core.stdc.stdio : fprintf, stderr;
 
     fprintf(stderr, "%.*s:%zu: %.*s: %.*s\n",
-        cast(int) t.file.length,          t.file.ptr,
-        t.line,
-        cast(int) typeid(*t).name.length, typeid(*t).name.ptr,
-        cast(int) t.msg.length,           t.msg.ptr);
+            cast(int) t.file.length,          t.file.ptr,
+            t.line,
+            cast(int) typeid(*t).name.length, typeid(*t).name.ptr,
+            cast(int) t.msg.length,           t.msg.ptr);
 }
 
 extern(C) nothrow @trusted:
