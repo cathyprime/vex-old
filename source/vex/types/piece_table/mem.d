@@ -90,7 +90,6 @@ struct Append_Array {
     }
 
     private:
-    version(unittest) public:
 
     bool ensure_fits(size_t required_free)
     {
