@@ -17,8 +17,7 @@ struct Add_Buffer {
 
 struct Piece_Table {
     const(char)[] original;
-    // original buffer // never changing
-    // add buffer // only grows
+    Append_Array* add;
     // pieces // can be changed
 }
 

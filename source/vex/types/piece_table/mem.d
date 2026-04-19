@@ -59,6 +59,7 @@ struct Append_Array {
 
     size_t opDollar(size_t pos)() => length;
 
+    void push(const(char)[] s) => this ~= s;
     void opOpAssign(string op)(const(char)[] s) if (op == "~")
     {
         if (!ensure_fits(s.length)) assert(0);
@@ -66,6 +67,7 @@ struct Append_Array {
         pos += s.length;
     }
 
+    void push(char c) => this ~= c;
     void opOpAssign(string op)(char c) if (op == "~")
     {
         if (!ensure_fits(1)) assert(0);
