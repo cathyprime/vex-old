@@ -12,9 +12,9 @@ size_t align_up_pow2(ulong n, ulong p) @nogc nothrow pure
 
 shared static this()
 {
-    append_array_page_size    = plat_get_pagesize();
+    append_array_page_size = plat_get_pagesize();
     append_array_reserve_size = align_up_pow2(1 << 30, append_array_page_size);
-    append_array_commit_size  = align_up_pow2(4 << 10, append_array_page_size);
+    append_array_commit_size = align_up_pow2(4 << 10, append_array_page_size);
 }
 
 version(unittest) {
@@ -47,11 +47,8 @@ struct Append_Array {
     @nogc nothrow:
     @disable this(ref Self);
 
-    @property size_t reserve_size() const => append_array_reserve_size;
-    @property size_t commit_size() const => append_array_commit_size;
-    @property size_t commit_pos() const => m_commit_pos;
-    @property size_t pos() const => m_pos;
-    @property const(char)[] data() const => (cast(char*) &this)[Self.sizeof .. m_pos];
+    @property size_t length() const => pos - Self.sizeof;
+    @property const(char)[] data() const => (cast(char*) &this)[Self.sizeof .. pos];
 
     Self* clone() const
     {
@@ -60,18 +57,20 @@ struct Append_Array {
         return fresh;
     }
 
+    size_t opDollar(size_t pos)() => length;
+
     void opOpAssign(string op)(const(char)[] s) if (op == "~")
     {
         if (!ensure_fits(s.length)) assert(0);
-        (cast(char*) &this)[m_pos .. m_pos + s.length] = s[];
-        m_pos += s.length;
+        (cast(char*) &this)[pos .. pos + s.length] = s[];
+        pos += s.length;
     }
 
     void opOpAssign(string op)(char c) if (op == "~")
     {
         if (!ensure_fits(1)) assert(0);
-        (cast(char*) &this)[m_pos] = c;
-        m_pos += 1;
+        (cast(char*) &this)[pos] = c;
+        pos += 1;
     }
 
     bool destroy() => plat_mem_release(&this, reserve_size);
@@ -83,13 +82,16 @@ struct Append_Array {
 
         if (!plat_mem_commit(array, append_array_commit_size)) return null;
 
-        array.m_pos        = Self.sizeof;
-        array.m_commit_pos = append_array_commit_size;
+        array.pos = Self.sizeof;
+        array.commit_pos = append_array_commit_size;
 
         return array;
     }
 
     private:
+
+    @property size_t reserve_size() const => append_array_reserve_size;
+    @property size_t commit_size() const => append_array_commit_size;
 
     bool ensure_fits(size_t required_free)
     {
@@ -109,14 +111,14 @@ struct Append_Array {
 
             if (!plat_mem_commit(mem, new_size)) return false;
 
-            m_commit_pos = new_commit_pos;
+            commit_pos = new_commit_pos;
         }
 
         return true;
     }
 
-    size_t m_pos;
-    size_t m_commit_pos;
+    size_t pos;
+    size_t commit_pos;
 }
 
 version(unittest):
@@ -132,14 +134,20 @@ Append_Array* g_array;
         g_array = null; return;
     }
 
-    g_array.m_pos        = Append_Array.sizeof;
-    g_array.m_commit_pos = append_array_commit_size;
+    g_array.pos = Append_Array.sizeof;
+    g_array.commit_pos = append_array_commit_size;
 }
 
 @Shutdown void shutdown()
 {
     if (g_array !is null)
         plat_mem_release(g_array, append_array_reserve_size);
+}
+
+@("length")
+unittest {
+    *g_array ~= "hello";
+    g_array.length.should == 5;
 }
 
 @("Append_Array.create returns non-null")
