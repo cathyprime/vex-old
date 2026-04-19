@@ -11,15 +11,15 @@ ulong align_up_pow2(ulong n, ulong p) @nogc nothrow pure { return (n + (p - 1)) 
 struct Mem_Arena {
     @nogc nothrow:
     private:
-    ulong m_reserve_size;
-    ulong m_commit_size;
-    ulong m_pos;
-    ulong m_commit_pos;
+    size_t m_reserve_size;
+    size_t m_commit_size;
+    size_t m_pos;
+    size_t m_commit_pos;
 
     public:
     static Mem_Arena* create(ulong reserve_size, ulong commit_size)
     {
-        uint pagesize = plat_get_pagesize();
+        size_t pagesize = plat_get_pagesize();
 
         reserve_size = align_up_pow2(reserve_size, pagesize);
         commit_size  = align_up_pow2(commit_size,  pagesize);
@@ -75,7 +75,7 @@ struct Mem_Arena {
     }
 }
 
-version(Have_unit_threaded) import unit_threaded;
+version(unittest) import unit_threaded;
 
 @("is_allocator!Mem_Arena passes")
 unittest {
@@ -97,7 +97,7 @@ unittest {
     static assert(!is_allocator!No_Free);
 }
 
-version(Have_unit_threaded) {
+version(unittest) {
     Mem_Arena* g_arena;
 
     @Setup

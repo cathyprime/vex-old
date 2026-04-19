@@ -38,7 +38,7 @@ Nullable!Utf8_String to_str(dchar utf) @nogc nothrow
     return nullable(s);
 }
 
-version(Have_unit_threaded) import unit_threaded;
+version(unittest) import unit_threaded;
 
 @("ASCII U+0041 encodes to 1 byte")
 unittest {
