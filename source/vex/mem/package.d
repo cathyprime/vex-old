@@ -6,7 +6,7 @@ enum bool is_allocator(A) =
     is(typeof(A.init.alloc(ulong.init))                   == void*) &&
     is(typeof(A.init.free(cast(void*) null, size_t.init)) == void);
 
-T* allocate(T, A)(size_t count = 1) @nogc nothrow
+T* allocate(T, A)(A a, size_t count = 1) @nogc nothrow
     if (is_allocator!A)
 {
     return cast(T*) a.alloc(count * T.sizeof);

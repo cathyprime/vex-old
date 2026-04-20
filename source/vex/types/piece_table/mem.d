@@ -79,13 +79,16 @@ struct Append_Array {
 
     static Self* create()
     {
-        Self* array = cast(Self*) plat_mem_reserve(append_array_reserve_size);
+        Self* array = cast(Self*) plat_mem_reserve(reserve_size);
         if (array is null) return null;
 
-        if (!plat_mem_commit(array, append_array_commit_size)) return null;
+        if (!plat_mem_commit(array, commit_size)) {
+            plat_mem_release(array, commit_size);
+            return null;
+        }
 
         array.pos = Self.sizeof;
-        array.commit_pos = append_array_commit_size;
+        array.commit_pos = commit_size;
 
         return array;
     }
