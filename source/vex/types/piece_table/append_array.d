@@ -1,4 +1,4 @@
-module vex.types.piece_table.mem;
+module vex.types.piece_table.append_array;
 import vex.os.mem;
 
 immutable size_t append_array_page_size;
@@ -95,8 +95,8 @@ struct Append_Array {
 
     private:
 
-    @property size_t reserve_size() const => append_array_reserve_size;
-    @property size_t commit_size() const => append_array_commit_size;
+    @property static size_t reserve_size() => append_array_reserve_size;
+    @property static size_t commit_size() => append_array_commit_size;
 
     bool ensure_fits(size_t required_free)
     {

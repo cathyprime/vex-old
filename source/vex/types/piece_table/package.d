@@ -1,5 +1,5 @@
 module vex.types.piece_table;
-package import vex.types.piece_table.mem;
+package import vex.types.piece_table.append_array;
 
 enum Buffer : ubyte {
     Original,
