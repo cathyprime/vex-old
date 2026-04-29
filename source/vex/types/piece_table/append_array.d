@@ -12,7 +12,7 @@ size_t align_up_pow2(ulong n, ulong p) @nogc nothrow pure
 
 shared static this()
 {
-    append_array_page_size = plat_get_pagesize();
+    append_array_page_size = get_pagesize();
     append_array_reserve_size = align_up_pow2(1 << 30, append_array_page_size);
     append_array_commit_size = align_up_pow2(4 << 10, append_array_page_size);
 }
@@ -75,15 +75,15 @@ struct Append_Array {
         pos += 1;
     }
 
-    bool destroy() => plat_mem_release(&this, reserve_size);
+    bool destroy() => mem_release(&this, reserve_size);
 
     static Self* create()
     {
-        Self* array = cast(Self*) plat_mem_reserve(reserve_size);
+        Self* array = cast(Self*) mem_reserve(reserve_size);
         if (array is null) return null;
 
-        if (!plat_mem_commit(array, commit_size)) {
-            plat_mem_release(array, commit_size);
+        if (!mem_commit(array, commit_size)) {
+            mem_release(array, commit_size);
             return null;
         }
 
@@ -114,7 +114,7 @@ struct Append_Array {
             ubyte* mem = cast(ubyte*) &this + commit_pos;
             size_t new_size = new_commit_pos - commit_pos;
 
-            if (!plat_mem_commit(mem, new_size)) return false;
+            if (!mem_commit(mem, new_size)) return false;
 
             commit_pos = new_commit_pos;
         }
@@ -132,10 +132,10 @@ Append_Array* g_array;
 
 @Setup void setup()
 {
-    g_array = cast(Append_Array*) plat_mem_reserve(append_array_reserve_size);
+    g_array = cast(Append_Array*) mem_reserve(append_array_reserve_size);
     if (g_array is null) return;
 
-    if (!plat_mem_commit(g_array, append_array_commit_size)) {
+    if (!mem_commit(g_array, append_array_commit_size)) {
         g_array = null; return;
     }
 
@@ -146,7 +146,7 @@ Append_Array* g_array;
 @Shutdown void shutdown()
 {
     if (g_array !is null)
-        plat_mem_release(g_array, append_array_reserve_size);
+        mem_release(g_array, append_array_reserve_size);
 }
 
 @("length")
@@ -245,7 +245,7 @@ unittest {
     scope(exit) clone.destroy();
 
     if (g_array !is null)
-        plat_mem_release(g_array, append_array_reserve_size);
+        mem_release(g_array, append_array_reserve_size);
 
     g_array = null;
 
