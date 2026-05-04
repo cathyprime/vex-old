@@ -66,6 +66,12 @@ struct Dynamic_Array(T) {
         return base[0 .. (pos - Self.sizeof) / T.sizeof];
     }
 
+    @property T[] mut_data()
+    {
+        auto base = cast(T*)((cast(ubyte*) &this) + Self.sizeof);
+        return base[0 .. (pos - Self.sizeof) / T.sizeof];
+    }
+
     Self* clone() const
     {
         Self* fresh = Self.create();
