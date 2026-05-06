@@ -1,21 +1,10 @@
 module vex.types.dynamic_array;
 import vex.os.mem;
+import vex.utils;
 
 immutable size_t append_array_page_size;
 immutable size_t append_array_reserve_size;
 immutable size_t append_array_commit_size;
-
-noreturn die(const(char)[] msg = "fatal error") @nogc nothrow
-{
-    version(unittest) {
-        assert(0);
-    } else {
-        import core.stdc.stdio  : fprintf, stderr;
-        fprintf(stderr, "%.*s\n", cast(int) msg.length, msg.ptr);
-        import core.stdc.stdlib : abort;
-        abort();
-    }
-}
 
 size_t align_up_pow2(ulong n, ulong p) @nogc nothrow pure
 {

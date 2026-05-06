@@ -38,6 +38,18 @@ Nullable!Utf8_String to_str(dchar utf) @nogc nothrow
     return nullable(s);
 }
 
+noreturn die(const(char)[] msg = "fatal error") @nogc nothrow
+{
+    version(unittest) {
+        assert(0);
+    } else {
+        import core.stdc.stdio  : fprintf, stderr;
+        fprintf(stderr, "%.*s\n", cast(int) msg.length, msg.ptr);
+        import core.stdc.stdlib : abort;
+        abort();
+    }
+}
+
 version(unittest) import unit_threaded;
 
 @("ASCII U+0041 encodes to 1 byte")
