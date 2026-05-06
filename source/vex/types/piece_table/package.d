@@ -1,5 +1,6 @@
 module vex.types.piece_table;
 package import vex.types.dynamic_array;
+import std.typecons : Nullable, nullable;
 
 enum Buffer : ubyte {
     Original,
@@ -17,32 +18,42 @@ struct Piece_Table {
     Dynamic_Array!char* add;
     Dynamic_Array!Piece* pieces;
 
-    void insert(size_t idx, char c)
+    void insert(size_t position, char c)
     {
     }
 
-    void insert(size_t idx, const(char)[] str)
+    void insert(size_t position, const(char)[] str)
     {
     }
 
     private:
-    size_t pos_to_piece_index(size_t position)
+    Nullable!size_t calculate_piece_index_from_position_in_string(size_t position)
     {
+        if (pieces.length == 0) return nullable(0);
         size_t total = 0;
         foreach (i, piece; *pieces) {
             total += piece.size;
-            if (position < total) return i;
+            if (position < total) return i.nullable;
         }
 
-        return pieces.length - 1;
+        return pieces.length.nullable;
     }
 
-    void shift_pieces(size_t index, size_t amount)
+    void shift_pieces_to_right(size_t index, size_t amount)
     {
         foreach (_; 0 .. amount) pieces.push(Piece.init);
         auto s = pieces.mut_data;
         for (size_t i = s.length; i > index + amount; i--)
             s[i - 1] = s[i - 1 - amount];
+    }
+
+    size_t string_size_for_piece_range(const(Piece)[] range)
+    {
+        size_t string_lenght;
+        foreach (ref piece; range)
+            string_lenght += piece.size;
+
+        return string_lenght;
     }
 }
 
