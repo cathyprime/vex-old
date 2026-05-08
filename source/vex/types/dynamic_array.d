@@ -207,8 +207,7 @@ unittest {
 
 @("ensure_fits requesting more than available reserve dies")
 unittest {
-    import std.exception : assertThrown;
-    assertThrown!Error(g_array.ensure_fits(g_array.reserve_size));
+    g_array.ensure_fits(g_array.reserve_size).shouldThrow!Error;
 }
 
 @("append char[] advances pos by length")
