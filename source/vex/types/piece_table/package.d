@@ -66,7 +66,7 @@ struct Piece_Table {
             size: 0,
             kind: Buffer.Original
         );
-auto pt = Piece_Table(str, add, pieces);
+        auto pt = Piece_Table(str, add, pieces);
         return pt;
     }
 
@@ -81,6 +81,64 @@ auto pt = Piece_Table(str, add, pieces);
     {
         if (add !is null) add.destroy();
         if (pieces !is null) pieces.destroy();
+    }
+
+    void delete(size_t offset, size_t len)
+    in (offset <= string_size_for_piece_range(pieces.data))
+    {
+        import std.algorithm : min;
+        if (len == 0) return;
+        size_t total = string_size_for_piece_range(pieces.data);
+        if (offset >= total) return;
+        len = min(len, total - offset);
+
+        size_t nearest_start_piece_index = calculate_piece_index_from_position_in_string(offset);
+        size_t nearest_end_piece_index   = calculate_piece_index_from_position_in_string(offset + len - 1);
+        size_t start_piece_size          = string_size_for_piece_range(pieces.data[0..nearest_start_piece_index]);
+        size_t trim_start                = offset - start_piece_size;
+        size_t end_piece_start           = start_piece_size +
+            string_size_for_piece_range(pieces.data[nearest_start_piece_index..nearest_end_piece_index]);
+        size_t trim_end                  = (offset + len) - end_piece_start;
+
+        // same piece
+        if (nearest_start_piece_index == nearest_end_piece_index) {
+            auto p     = pieces.mut_data[nearest_start_piece_index];
+            auto right = Piece(p.offset + trim_start + len, p.size - trim_start - len, p.kind);
+            if (trim_start == 0 && right.size == 0) {
+                shift_pieces!"left"(nearest_start_piece_index + 1, 1);
+                return;
+            }
+            pieces.mut_data[nearest_start_piece_index].size = trim_start;
+            if (right.size > 0) {
+                shift_pieces!"right"(nearest_start_piece_index + 1, 1);
+                pieces.mut_data[nearest_start_piece_index + 1] = right;
+            }
+            return;
+        }
+
+        // trim or remove start piece
+        if (trim_start == 0) shift_pieces!"left"(nearest_start_piece_index + 1, 1);
+        else pieces.mut_data[nearest_start_piece_index].size = trim_start;
+
+        // adjust end index if start piece was removed
+        if (trim_start == 0) nearest_end_piece_index--;
+
+        // trim or remove end piece
+        if (trim_end == pieces.mut_data[nearest_end_piece_index].size)
+            shift_pieces!"left"(nearest_end_piece_index + 1, 1);
+            else {
+                pieces.mut_data[nearest_end_piece_index].offset += trim_end;
+                pieces.mut_data[nearest_end_piece_index].size   -= trim_end;
+            }
+
+        // adjust end index if end piece was removed
+        if (trim_end == pieces.mut_data[nearest_end_piece_index].size)
+            nearest_end_piece_index--;
+
+        // remove whole pieces in between
+        size_t amount = nearest_end_piece_index - nearest_start_piece_index - 1;
+        if (amount > 0)
+            shift_pieces!"left"(nearest_start_piece_index + 1, amount);
     }
 
     void insert(size_t position, const(char)[] str)
@@ -104,13 +162,13 @@ auto pt = Piece_Table(str, add, pieces);
 
         // on piece edge
         if (local_offset == 0) {
-            shift_pieces_right(nearest_piece_index, 1);
+            shift_pieces!"right"(nearest_piece_index, 1);
             pieces.mut_data[nearest_piece_index] = add_new_text;
             return;
         }
 
         // mid-piece
-        shift_pieces_right(nearest_piece_index, 2);
+        shift_pieces!"right"(nearest_piece_index, 2);
 
         auto original_piece = pieces.mut_data[nearest_piece_index+2];
         auto left  = Piece(original_piece.offset, local_offset, original_piece.kind);
@@ -150,12 +208,21 @@ auto pt = Piece_Table(str, add, pieces);
         return pieces.length - 1; // clamp to the last element
     }
 
-    void shift_pieces_right(size_t index, size_t amount)
+    void shift_pieces(string direction)(size_t index, size_t amount)
+    in (direction == "left" || direction == "right")
     {
-        foreach (_; 0 .. amount) pieces.push(Piece.init);
+        if (direction == "right") {
+            foreach (_; 0 .. amount) pieces.push(Piece.init);
+            auto s = pieces.mut_data;
+            for (size_t i = s.length; i > index + amount; i--)
+                s[i - 1] = s[i - 1 - amount];
+            return;
+        }
+
         auto s = pieces.mut_data;
-        for (size_t i = s.length; i > index + amount; i--)
-            s[i - 1] = s[i - 1 - amount];
+        for (size_t i = index - amount; i + amount < s.length; i++)
+            s[i] = s[i + amount];
+        pieces.length = pieces.length - amount;
     }
 
     size_t string_size_for_piece_range(const(Piece)[] range)
@@ -200,8 +267,9 @@ unittest {
     auto t = Piece_Table.create_empty();
     scope(exit) t.ut_destroy();
     t.insert(0, "hello world");
-    t.delete(2, 9);
+    t.delete(2, 7);
     t.string_size_for_piece_range(t.pieces.data).should == 4;
+    t.inspect_string();
 }
 
 @("delete: spanning multiple pieces")
@@ -210,8 +278,9 @@ unittest {
     scope(exit) t.ut_destroy();
     t.insert(0, "hello");
     t.insert(5, " world");
-    t.delete(3, 8);
+    t.delete(3, 7); // "held" is remaining
     t.string_size_for_piece_range(t.pieces.data).should == 4;
+    t.inspect_string();
 }
 
 @("delete: single character")
@@ -219,7 +288,7 @@ unittest {
     auto t = Piece_Table.create_empty();
     scope(exit) t.ut_destroy();
     t.insert(0, "hello");
-    t.delete(2, 2);
+    t.delete(2, 1);
     t.string_size_for_piece_range(t.pieces.data).should == 4;
 }
 
@@ -357,8 +426,7 @@ unittest {
     t.calculate_piece_index_from_position_in_string(999).should == 1;
 }
 
-
-@("shift_pieces_right: length grows by amount")
+@("shift_pieces: length grows by amount")
 unittest {
     auto t = make_table(
         Piece(0, 1, Buffer.Original),
@@ -369,46 +437,89 @@ unittest {
         Piece(5, 1, Buffer.Original),
     );
     scope(exit) t.pieces.destroy();
-    t.shift_pieces_right(4, 2);
+    t.shift_pieces!"right"(4, 2);
     t.pieces.length.should == 8;
 }
 
-@("shift_pieces_right: elements before index are unchanged")
+@("shift_pieces: elements before index are unchanged")
 unittest {
     auto a = Piece(0, 1, Buffer.Original);
     auto b = Piece(1, 1, Buffer.Original);
     auto e = Piece(4, 1, Buffer.Original);
     auto f = Piece(5, 1, Buffer.Original);
-    auto t = make_table(a, b, Piece(2,1,Buffer.Original), Piece(3,1,Buffer.Original), e, f);
+    auto t = make_table(a, b, Piece(2, 1, Buffer.Original), Piece(3, 1, Buffer.Original), e, f);
     scope(exit) t.pieces.destroy();
-    t.shift_pieces_right(4, 2);
+    t.shift_pieces!"right"(4, 2);
     t.pieces.mut_data[0].should == a;
     t.pieces.mut_data[1].should == b;
 }
 
-@("shift_pieces_right: shifted elements appear at correct new positions")
+@("shift_pieces: shifted elements appear at correct new positions")
 unittest {
     auto e = Piece(4, 1, Buffer.Original);
     auto f = Piece(5, 1, Buffer.Original);
     auto t = make_table(
-        Piece(0,1,Buffer.Original), Piece(1,1,Buffer.Original),
-        Piece(2,1,Buffer.Original), Piece(3,1,Buffer.Original),
+        Piece(0,1,Buffer.Original), Piece(1, 1, Buffer.Original),
+        Piece(2,1,Buffer.Original), Piece(3, 1, Buffer.Original),
         e, f,
     );
     scope(exit) t.pieces.destroy();
-    t.shift_pieces_right(4, 2);
+    t.shift_pieces!"right"(4, 2);
     t.pieces.mut_data[6].should == e;
     t.pieces.mut_data[7].should == f;
 }
 
-@("shift_pieces_right: shift by 1 at start moves all elements right")
+@("shift_pieces: shift by 1 at start moves all elements right")
 unittest {
     auto a = Piece(0, 3, Buffer.Original);
     auto b = Piece(3, 4, Buffer.Original);
     auto t = make_table(a, b);
     scope(exit) t.pieces.destroy();
-    t.shift_pieces_right(0, 1);
+    t.shift_pieces!"right"(0, 1);
     t.pieces.length.should == 3;
     t.pieces.mut_data[1].should == a;
     t.pieces.mut_data[2].should == b;
+}
+
+@("shift_pieces: left shrinks length by amount")
+unittest {
+    auto t = make_table(
+        Piece(0, 1, Buffer.Original),
+        Piece(1, 1, Buffer.Original),
+        Piece(2, 1, Buffer.Original),
+        Piece(3, 1, Buffer.Original),
+        Piece(4, 1, Buffer.Original),
+        Piece(5, 1, Buffer.Original),
+    );
+    scope(exit) t.pieces.destroy();
+    t.shift_pieces!"left"(2, 2);
+    t.pieces.length.should == 4;
+}
+
+@("shift_pieces: left elements after removed range shift into correct positions")
+unittest {
+    auto d = Piece(4, 1, Buffer.Original);
+    auto e = Piece(5, 1, Buffer.Original);
+    auto t = make_table(
+        Piece(0, 1, Buffer.Original), // 0
+        Piece(1, 1, Buffer.Original), // 1
+        Piece(2, 1, Buffer.Original), // 2
+        d,                            // 3
+        e,                            // 4
+    );
+    scope(exit) t.pieces.destroy();
+    t.shift_pieces!"left"(2, 2);
+    t.pieces.mut_data[1].should == d;
+    t.pieces.mut_data[2].should == e;
+}
+
+@("shift_pieces: left shift by 1 at start removes first element")
+unittest {
+    auto a = Piece(0, 3, Buffer.Original);
+    auto b = Piece(3, 4, Buffer.Original);
+    auto t = make_table(a, b);
+    scope(exit) t.pieces.destroy();
+    t.shift_pieces!"left"(1, 1);
+    t.pieces.length.should == 1;
+    t.pieces.mut_data[0].should == b;
 }
