@@ -70,75 +70,69 @@ struct Piece_Table {
         return pt;
     }
 
-    void destroy()
-    {
-        add.destroy();
-        pieces.destroy();
+    version(unittest) {
+        private void destroy()
+        {
+            if (add !is null) add.destroy();
+            if (pieces !is null) pieces.destroy();
+        }
+    } else {
+        void destroy()
+        {
+            add.destroy();
+            pieces.destroy();
+        }
     }
 
     private:
-    version(unittest) void ut_destroy()
-    {
-        if (add !is null) add.destroy();
-        if (pieces !is null) pieces.destroy();
-    }
 
-    void delete(size_t offset, size_t len)
-    in (offset <= string_size_for_piece_range(pieces.data))
+    void erase(size_t offset, size_t len)
     {
-        import std.algorithm : min;
-        if (len == 0) return;
-        size_t total = string_size_for_piece_range(pieces.data);
-        if (offset >= total) return;
-        len = min(len, total - offset);
+        size_t start_idx = calculate_piece_index_from_position_in_string(offset);
+        size_t end_idx   = calculate_piece_index_from_position_in_string(offset + len - 1);
 
-        size_t nearest_start_piece_index = calculate_piece_index_from_position_in_string(offset);
-        size_t nearest_end_piece_index   = calculate_piece_index_from_position_in_string(offset + len - 1);
-        size_t start_piece_size          = string_size_for_piece_range(pieces.data[0..nearest_start_piece_index]);
-        size_t trim_start                = offset - start_piece_size;
-        size_t end_piece_start           = start_piece_size +
-            string_size_for_piece_range(pieces.data[nearest_start_piece_index..nearest_end_piece_index]);
-        size_t trim_end                  = (offset + len) - end_piece_start;
+        size_t chars_before_start_piece = string_size_for_piece_range(pieces.data[0..start_idx]);
+        size_t delete_begins_at = offset - chars_before_start_piece;
 
         // same piece
-        if (nearest_start_piece_index == nearest_end_piece_index) {
-            auto p     = pieces.mut_data[nearest_start_piece_index];
-            auto right = Piece(p.offset + trim_start + len, p.size - trim_start - len, p.kind);
-            if (trim_start == 0 && right.size == 0) {
-                shift_pieces!"left"(nearest_start_piece_index + 1, 1);
+        if (start_idx == end_idx) {
+            auto ref current_piece = pieces.mut_data[start_idx];
+
+            // removing from the front
+            if (delete_begins_at == 0) {
+                current_piece.offset += len;
+                current_piece.size   -= len;
                 return;
             }
-            pieces.mut_data[nearest_start_piece_index].size = trim_start;
-            if (right.size > 0) {
-                shift_pieces!"right"(nearest_start_piece_index + 1, 1);
-                pieces.mut_data[nearest_start_piece_index + 1] = right;
+
+            // removing from the end
+            if (delete_begins_at + len == current_piece.size) {
+                current_piece.size -= len;
+                return;
             }
+
+            shift_pieces!"right"(start_idx, 1);
+            auto ref left  = pieces.mut_data[start_idx];
+            auto ref right = pieces.mut_data[start_idx+1];
+
+            right.offset = left.offset + delete_begins_at + len;
+            right.size   = left.size - delete_begins_at - len;
+            right.kind   = left.kind;
+            left.size    = delete_begins_at;
             return;
         }
 
-        // trim or remove start piece
-        if (trim_start == 0) shift_pieces!"left"(nearest_start_piece_index + 1, 1);
-        else pieces.mut_data[nearest_start_piece_index].size = trim_start;
+        size_t chars_before_end_piece = string_size_for_piece_range(pieces.data[0..end_idx]);
+        size_t delete_ends_at = (offset + len) - chars_before_end_piece;
 
-        // adjust end index if start piece was removed
-        if (trim_start == 0) nearest_end_piece_index--;
+        pieces.mut_data[start_idx].size = delete_begins_at;
 
-        // trim or remove end piece
-        if (trim_end == pieces.mut_data[nearest_end_piece_index].size) {
-            shift_pieces!"left"(nearest_end_piece_index + 1, 1);
-        } else {
-            pieces.mut_data[nearest_end_piece_index].offset += trim_end;
-            pieces.mut_data[nearest_end_piece_index].size   -= trim_end;
-        }
+        auto ref end_piece = pieces.mut_data[end_idx];
+        end_piece.offset += delete_ends_at;
+        end_piece.size   -= delete_ends_at;
 
-        // adjust end index if end piece was removed
-        if (trim_end == pieces.mut_data[nearest_end_piece_index].size)
-            nearest_end_piece_index--;
-
-        // remove whole pieces in between
-        size_t amount = nearest_end_piece_index - nearest_start_piece_index - 1;
-        if (amount > 0)
-            shift_pieces!"left"(nearest_start_piece_index + 1, amount);
+        foreach (i; start_idx + 1 .. end_idx)
+            pieces.mut_data[i] = Piece.init;
     }
 
     void insert(size_t position, const(char)[] str)
@@ -185,15 +179,18 @@ struct Piece_Table {
 
     version(unittest) void inspect_string() const
     {
-        import unit_threaded.io : writelnUt;
+        writelnUt(get_string());
+    }
+
+    version(unittest) char[] get_string() const
+    {
         char[] result;
-        result ~= '"';
         foreach (ref piece; *pieces) {
+            if (piece.size == 0) continue;
             auto buf = piece.kind == Buffer.Original ? original : add.data;
             result ~= buf[piece.offset .. piece.offset + piece.size];
         }
-        result ~= '"';
-        writelnUt(result);
+        return result;
     }
 
     size_t calculate_piece_index_from_position_in_string(size_t position)
@@ -228,74 +225,91 @@ struct Piece_Table {
     size_t string_size_for_piece_range(const(Piece)[] range)
     {
         size_t string_length = 0;
-        foreach (ref piece; range)
+        foreach (ref piece; range) {
+            if (piece.size == 0) continue;
             string_length += piece.size;
+        }
 
         return string_length;
     }
 }
 
-@("delete: entire content")
+@("erase: entire content")
 unittest {
     auto t = Piece_Table.create_empty();
-    scope(exit) t.ut_destroy();
+    scope(exit) t.destroy();
     t.insert(0, "hello");
-    t.delete(0, 5);
-    t.pieces.length.should == 0;
+    t.erase(0, 5);
+    t.get_string.should == "";
 }
 
-@("delete: from start")
+@("erase: from start")
 unittest {
     auto t = Piece_Table.create_empty();
-    scope(exit) t.ut_destroy();
+    scope(exit) t.destroy();
     t.insert(0, "hello world");
-    t.delete(0, 6);
-    t.string_size_for_piece_range(t.pieces.data).should == 5;
+    t.erase(0, 6);
+    t.get_string.should == "world";
 }
 
-@("delete: from end")
+@("erase: from end")
 unittest {
     auto t = Piece_Table.create_empty();
-    scope(exit) t.ut_destroy();
+    scope(exit) t.destroy();
     t.insert(0, "hello world");
-    t.delete(5, 11);
-    t.string_size_for_piece_range(t.pieces.data).should == 5;
+    t.erase(5, 6);
+    t.get_string.should == "hello";
 }
 
-@("delete: mid-piece splits into two")
+@("erase: mid-piece splits into two")
 unittest {
     auto t = Piece_Table.create_empty();
-    scope(exit) t.ut_destroy();
+    scope(exit) t.destroy();
     t.insert(0, "hello world");
-    t.delete(2, 7);
+    t.erase(2, 7);
     t.string_size_for_piece_range(t.pieces.data).should == 4;
+    t.get_string.should == "held";
+}
+
+@("erase: spanning two pieces")
+unittest {
+    auto t = Piece_Table.create_empty();
+    scope(exit) t.destroy();
+    t.insert(0, "hello");
+    t.insert(5, " world"); // "hello world"
+    t.erase(2, 7);
+    t.get_string.should == "held";
+}
+
+@("erase: spanning many pieces")
+unittest {
+    auto t = Piece_Table.create_empty();
+    scope(exit) t.destroy();
+    t.insert(0, "h");
+    t.insert(1, "e");
+    t.insert(2, "l");
+    t.insert(3, "l");
+    t.insert(4, "o");
+    t.insert(5, " world"); // "hello world"
+    t.erase(2, 7);
     t.inspect_string();
+    t.get_string.should == "held";
 }
 
-@("delete: spanning multiple pieces")
+@("erase: single character")
 unittest {
     auto t = Piece_Table.create_empty();
-    scope(exit) t.ut_destroy();
+    scope(exit) t.destroy();
     t.insert(0, "hello");
-    t.insert(5, " world");
-    t.delete(3, 7); // "held" is remaining
+    t.erase(2, 1);
     t.string_size_for_piece_range(t.pieces.data).should == 4;
-    t.inspect_string();
-}
-
-@("delete: single character")
-unittest {
-    auto t = Piece_Table.create_empty();
-    scope(exit) t.ut_destroy();
-    t.insert(0, "hello");
-    t.delete(2, 1);
-    t.string_size_for_piece_range(t.pieces.data).should == 4;
+    t.get_string.should == "helo";
 }
 
 @("insert: at start prepends")
 unittest {
     auto t = Piece_Table.create_empty();
-    scope(exit) t.ut_destroy();
+    scope(exit) t.destroy();
     t.insert(0, "world");
     t.insert(0, "hello ");
     t.pieces.length.should == 2; // "world" + "hello "
@@ -306,7 +320,7 @@ unittest {
 @("insert: at end appends")
 unittest {
     auto t = Piece_Table.create_empty();
-    scope(exit) t.ut_destroy();
+    scope(exit) t.destroy();
     t.insert(0, "hello");
     t.insert(5, " world");
     t.pieces.length.should == 2; //"hello" + " world"
@@ -317,7 +331,7 @@ unittest {
 @("insert: mid-piece splits correctly")
 unittest {
     auto t = Piece_Table.create_empty();
-    scope(exit) t.ut_destroy();
+    scope(exit) t.destroy();
     t.insert(0, "helloworld");
     t.insert(5, " ");
     t.pieces.length.should == 3; //left + " " + right
@@ -330,7 +344,7 @@ unittest {
 @("insert: at piece boundary does not split")
 unittest {
     auto t = Piece_Table.create_empty();
-    scope(exit) t.ut_destroy();
+    scope(exit) t.destroy();
     t.insert(0, "hello");
     t.insert(5, " world");
     t.insert(5, " beautiful");
@@ -344,7 +358,7 @@ unittest {
 @("insert: empty string is no-op")
 unittest {
     auto t = Piece_Table.create();
-    scope(exit) t.ut_destroy();
+    scope(exit) t.destroy();
     t.insert(0, "hello");
     auto len = t.pieces.length;
     t.insert(2, "");
@@ -355,7 +369,7 @@ unittest {
 @("insert: single character")
 unittest {
     auto t = Piece_Table.create();
-    scope(exit) t.ut_destroy();
+    scope(exit) t.destroy();
     t.insert(0, "hllo");
     t.insert(1, "e");
     t.pieces.length.should == 4; // sentinel + "h" + "e" + "llo"
@@ -367,7 +381,7 @@ unittest {
 @("insert: consecutive inserts at same position")
 unittest {
     auto t = Piece_Table.create();
-    scope(exit) t.ut_destroy();
+    scope(exit) t.destroy();
     t.insert(0, "c");
     t.insert(0, "b");
     t.insert(0, "a");
