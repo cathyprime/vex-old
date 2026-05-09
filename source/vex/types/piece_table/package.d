@@ -124,12 +124,12 @@ struct Piece_Table {
         if (trim_start == 0) nearest_end_piece_index--;
 
         // trim or remove end piece
-        if (trim_end == pieces.mut_data[nearest_end_piece_index].size)
+        if (trim_end == pieces.mut_data[nearest_end_piece_index].size) {
             shift_pieces!"left"(nearest_end_piece_index + 1, 1);
-            else {
-                pieces.mut_data[nearest_end_piece_index].offset += trim_end;
-                pieces.mut_data[nearest_end_piece_index].size   -= trim_end;
-            }
+        } else {
+            pieces.mut_data[nearest_end_piece_index].offset += trim_end;
+            pieces.mut_data[nearest_end_piece_index].size   -= trim_end;
+        }
 
         // adjust end index if end piece was removed
         if (trim_end == pieces.mut_data[nearest_end_piece_index].size)
