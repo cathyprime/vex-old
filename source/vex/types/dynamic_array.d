@@ -61,6 +61,9 @@ struct Dynamic_Array(T) {
         return base[0 .. (pos - Self.sizeof) / T.sizeof];
     }
 
+    @property void length(size_t n) { pos = Self.sizeof + n * T.sizeof; }
+    @property size_t length() const => (pos - Self.sizeof) / T.sizeof;
+
     Self* clone() const
     {
         Self* fresh = Self.create();
@@ -158,6 +161,27 @@ Dynamic_Array!char* g_array;
 {
     if (g_array !is null)
         mem_release(g_array, append_array_reserve_size);
+}
+
+@("length setter: reduces length")
+unittest {
+    *g_array ~= "hello";
+    g_array.length = 3;
+    g_array.data.should == "hel";
+}
+
+@("length setter: set to zero empties array")
+unittest {
+    *g_array ~= "hello";
+    g_array.length = 0;
+    g_array.data.length.should == 0;
+}
+
+@("length setter: pop last")
+unittest {
+    *g_array ~= "hello";
+    g_array.length = g_array.length - 1;
+    g_array.data.length.should == 4;
 }
 
 @("length")
