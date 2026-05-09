@@ -7,8 +7,9 @@ version(unittest) {
     import unit_threaded;
 
     Piece_Table make_table(Piece[] ps...)
+    out (pt; pt.original !is null && pt.add !is null && pt.pieces !is null)
     {
-        auto pt = Piece_Table.create();
+        auto pt = Piece_Table.create_empty();
         foreach (p; ps) pt.pieces.push(p);
         return pt;
     }
@@ -41,34 +42,102 @@ struct Piece_Table {
     public:
     invariant
     {
-        // assert(add !is null);
+        assert(add !is null);
         assert(pieces !is null);
-        // assert(pieces.length >= 1, "piece table must always have at least one piece");
+        assert(pieces.length >= 1, "piece table must always have at least one piece");
     }
 
-    void insert(size_t position, char c)
-    {
-    }
-
-    void insert(size_t position, const(char)[] str)
-    {
-    }
-
-    static Piece_Table create()
+    version(unittest) static Piece_Table create_empty()
     {
         Piece_Table pt;
         pt.original = "";
         pt.add = Dynamic_Array!char.create();
         pt.pieces = Dynamic_Array!Piece.create();
-        pt.pieces.push = Piece(
+        return pt;
+    }
+
+    static Piece_Table create()
+    {
+        const(char)[] str = "";
+        auto add = Dynamic_Array!char.create();
+        auto pieces = Dynamic_Array!Piece.create();
+        pieces.push = Piece(
             offset: 0,
             size: 0,
             kind: Buffer.Original
         );
+auto pt = Piece_Table(str, add, pieces);
         return pt;
     }
 
+    void destroy()
+    {
+        add.destroy();
+        pieces.destroy();
+    }
+
     private:
+    version(unittest) void ut_destroy()
+    {
+        if (add !is null) add.destroy();
+        if (pieces !is null) pieces.destroy();
+    }
+
+    void insert(size_t position, const(char)[] str)
+    {
+        if (str.length == 0) return;
+        Piece add_new_text;
+        add_new_text.kind   = Buffer.Add;
+        add_new_text.size   = str.length;
+        add_new_text.offset = add.length;
+        *add ~= str;
+
+        // appending
+        if (position >= string_size_for_piece_range(pieces.data)) {
+            *pieces ~= add_new_text;
+            return;
+        }
+
+        size_t nearest_piece_index = calculate_piece_index_from_position_in_string(position);
+        size_t string_size_before = string_size_for_piece_range(pieces.data[0..nearest_piece_index]);
+        size_t local_offset = position - string_size_before;
+
+        // on piece edge
+        if (local_offset == 0) {
+            shift_pieces_right(nearest_piece_index, 1);
+            pieces.mut_data[nearest_piece_index] = add_new_text;
+            return;
+        }
+
+        // mid-piece
+        shift_pieces_right(nearest_piece_index, 2);
+
+        auto original_piece = pieces.mut_data[nearest_piece_index+2];
+        auto left  = Piece(original_piece.offset, local_offset, original_piece.kind);
+        auto right = Piece(
+            original_piece.offset + local_offset,
+            original_piece.size - local_offset,
+            original_piece.kind
+        );
+
+        pieces.mut_data[nearest_piece_index]   = left;
+        pieces.mut_data[nearest_piece_index+1] = add_new_text;
+        pieces.mut_data[nearest_piece_index+2] = right;
+    }
+
+    version(unittest) void inspect_string() const
+    {
+        import unit_threaded.io : writelnUt;
+        char[] result;
+        result ~= '"';
+        foreach (ref piece; *pieces) {
+            auto buf = piece.kind == Buffer.Original ? original : add.data;
+            result ~= buf[piece.offset .. piece.offset + piece.size];
+        }
+        result ~= '"';
+        writelnUt(result);
+    }
+
     size_t calculate_piece_index_from_position_in_string(size_t position)
     in (pieces.length != 0, "empty piece table")
     {
@@ -81,7 +150,6 @@ struct Piece_Table {
         return pieces.length - 1; // clamp to the last element
     }
 
-
     void shift_pieces_right(size_t index, size_t amount)
     {
         foreach (_; 0 .. amount) pieces.push(Piece.init);
@@ -92,28 +160,157 @@ struct Piece_Table {
 
     size_t string_size_for_piece_range(const(Piece)[] range)
     {
-        size_t string_lenght;
+        size_t string_length = 0;
         foreach (ref piece; range)
-            string_lenght += piece.size;
+            string_length += piece.size;
 
-        return string_lenght;
+        return string_length;
     }
 }
 
-// @("eugh")
-// unittest {
-//     auto t = make_table();
-//     scope(exit) t.pieces.destroy();
-//     import std.stdio : writeln;
-//
-//     assert(t);
-//     // t.pieces.length.should == 0;
-// }
+@("delete: entire content")
+unittest {
+    auto t = Piece_Table.create_empty();
+    scope(exit) t.ut_destroy();
+    t.insert(0, "hello");
+    t.delete(0, 5);
+    t.pieces.length.should == 0;
+}
+
+@("delete: from start")
+unittest {
+    auto t = Piece_Table.create_empty();
+    scope(exit) t.ut_destroy();
+    t.insert(0, "hello world");
+    t.delete(0, 6);
+    t.string_size_for_piece_range(t.pieces.data).should == 5;
+}
+
+@("delete: from end")
+unittest {
+    auto t = Piece_Table.create_empty();
+    scope(exit) t.ut_destroy();
+    t.insert(0, "hello world");
+    t.delete(5, 11);
+    t.string_size_for_piece_range(t.pieces.data).should == 5;
+}
+
+@("delete: mid-piece splits into two")
+unittest {
+    auto t = Piece_Table.create_empty();
+    scope(exit) t.ut_destroy();
+    t.insert(0, "hello world");
+    t.delete(2, 9);
+    t.string_size_for_piece_range(t.pieces.data).should == 4;
+}
+
+@("delete: spanning multiple pieces")
+unittest {
+    auto t = Piece_Table.create_empty();
+    scope(exit) t.ut_destroy();
+    t.insert(0, "hello");
+    t.insert(5, " world");
+    t.delete(3, 8);
+    t.string_size_for_piece_range(t.pieces.data).should == 4;
+}
+
+@("delete: single character")
+unittest {
+    auto t = Piece_Table.create_empty();
+    scope(exit) t.ut_destroy();
+    t.insert(0, "hello");
+    t.delete(2, 2);
+    t.string_size_for_piece_range(t.pieces.data).should == 4;
+}
+
+@("insert: at start prepends")
+unittest {
+    auto t = Piece_Table.create_empty();
+    scope(exit) t.ut_destroy();
+    t.insert(0, "world");
+    t.insert(0, "hello ");
+    t.pieces.length.should == 2; // "world" + "hello "
+    t.pieces.mut_data[0].should == Piece(5, 6, Buffer.Add); // "hello "
+    t.pieces.mut_data[1].should == Piece(0, 5, Buffer.Add); // "world"
+}
+
+@("insert: at end appends")
+unittest {
+    auto t = Piece_Table.create_empty();
+    scope(exit) t.ut_destroy();
+    t.insert(0, "hello");
+    t.insert(5, " world");
+    t.pieces.length.should == 2; //"hello" + " world"
+    t.pieces.mut_data[0].should == Piece(0, 5, Buffer.Add);
+    t.pieces.mut_data[1].should == Piece(5, 6, Buffer.Add);
+}
+
+@("insert: mid-piece splits correctly")
+unittest {
+    auto t = Piece_Table.create_empty();
+    scope(exit) t.ut_destroy();
+    t.insert(0, "helloworld");
+    t.insert(5, " ");
+    t.pieces.length.should == 3; //left + " " + right
+    t.pieces.mut_data[0].should == Piece(0, 5, Buffer.Add);  // "hello"
+    t.pieces.mut_data[1].should == Piece(10, 1, Buffer.Add); // " "
+    t.pieces.mut_data[2].should == Piece(5, 5, Buffer.Add);  // "world"
+    t.inspect_string();
+}
+
+@("insert: at piece boundary does not split")
+unittest {
+    auto t = Piece_Table.create_empty();
+    scope(exit) t.ut_destroy();
+    t.insert(0, "hello");
+    t.insert(5, " world");
+    t.insert(5, " beautiful");
+    t.pieces.length.should == 3; // "hello" + " beautiful" + " world"
+    t.pieces.mut_data[0].should == Piece(0, 5, Buffer.Add);
+    t.pieces.mut_data[1].should == Piece(11, 10, Buffer.Add); // " beautiful"
+    t.pieces.mut_data[2].should == Piece(5, 6, Buffer.Add);
+    t.inspect_string();
+}
+
+@("insert: empty string is no-op")
+unittest {
+    auto t = Piece_Table.create();
+    scope(exit) t.ut_destroy();
+    t.insert(0, "hello");
+    auto len = t.pieces.length;
+    t.insert(2, "");
+    t.pieces.length.should == len;
+    t.pieces.mut_data[1].should == Piece(0, 5, Buffer.Add);
+}
+
+@("insert: single character")
+unittest {
+    auto t = Piece_Table.create();
+    scope(exit) t.ut_destroy();
+    t.insert(0, "hllo");
+    t.insert(1, "e");
+    t.pieces.length.should == 4; // sentinel + "h" + "e" + "llo"
+    t.pieces.mut_data[1].should == Piece(0, 1, Buffer.Add);  // "h"
+    t.pieces.mut_data[2].should == Piece(4, 1, Buffer.Add);  // "e"
+    t.pieces.mut_data[3].should == Piece(1, 3, Buffer.Add);  // "llo"
+}
+
+@("insert: consecutive inserts at same position")
+unittest {
+    auto t = Piece_Table.create();
+    scope(exit) t.ut_destroy();
+    t.insert(0, "c");
+    t.insert(0, "b");
+    t.insert(0, "a");
+    t.pieces.length.should == 4; // sentinel + "a" + "b" + "c"
+    t.pieces.mut_data[1].should == Piece(2, 1, Buffer.Add); // "a"
+    t.pieces.mut_data[2].should == Piece(1, 1, Buffer.Add); // "b"
+    t.pieces.mut_data[3].should == Piece(0, 1, Buffer.Add); // "c"
+}
 
 @("calculate_piece_index_from_position_in_string: throws on calling with empty piece table")
 unittest {
-    auto pieces = Dynamic_Array!Piece.create();
-    auto t = Piece_Table(null, null, pieces);
+    auto t = make_table();
     scope(exit) t.pieces.destroy();
     t.calculate_piece_index_from_position_in_string(0).shouldThrow!Error;
 }
@@ -150,7 +347,7 @@ unittest {
 unittest {
     auto t = make_table(Piece(0, 3, Buffer.Original), Piece(3, 4, Buffer.Original));
     scope(exit) t.pieces.destroy();
-    t.calculate_piece_index_from_position_in_string(3).should == 2;
+    t.calculate_piece_index_from_position_in_string(3).should == 1;
 }
 
 @("calculate_piece_index_from_position_in_string: position beyond end clamps to last piece")
@@ -173,7 +370,7 @@ unittest {
     );
     scope(exit) t.pieces.destroy();
     t.shift_pieces_right(4, 2);
-    t.pieces.length.should == 9;
+    t.pieces.length.should == 8;
 }
 
 @("shift_pieces_right: elements before index are unchanged")
