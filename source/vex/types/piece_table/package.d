@@ -85,7 +85,6 @@ struct Piece_Table {
     }
 
     private:
-
     size_t erase(size_t offset, size_t len)
     {
         size_t start_idx = calculate_piece_index_from_position_in_string(offset);
@@ -140,7 +139,7 @@ struct Piece_Table {
         return erased_count;
     }
 
-    void insert(size_t position, const(char)[] str)
+    void insert_impl(size_t position, const(char)[] str)
     {
         if (str.length == 0) return;
         Piece add_new_text;
@@ -243,7 +242,7 @@ struct Piece_Table {
 unittest {
     auto t = Piece_Table.create_empty();
     scope(exit) t.destroy();
-    t.insert(0, "hello");
+    t.insert_impl(0, "hello");
     t.erase(0, 5);
     t.get_string.should == "";
 }
@@ -252,7 +251,7 @@ unittest {
 unittest {
     auto t = Piece_Table.create_empty();
     scope(exit) t.destroy();
-    t.insert(0, "hello world");
+    t.insert_impl(0, "hello world");
     t.erase(0, 6);
     t.get_string.should == "world";
 }
@@ -261,7 +260,7 @@ unittest {
 unittest {
     auto t = Piece_Table.create_empty();
     scope(exit) t.destroy();
-    t.insert(0, "hello world");
+    t.insert_impl(0, "hello world");
     t.erase(5, 6);
     t.get_string.should == "hello";
 }
@@ -270,7 +269,7 @@ unittest {
 unittest {
     auto t = Piece_Table.create_empty();
     scope(exit) t.destroy();
-    t.insert(0, "hello world");
+    t.insert_impl(0, "hello world");
     t.erase(2, 7);
     t.string_size_for_piece_range(t.pieces.data).should == 4;
     t.get_string.should == "held";
@@ -280,8 +279,8 @@ unittest {
 unittest {
     auto t = Piece_Table.create_empty();
     scope(exit) t.destroy();
-    t.insert(0, "hello");
-    t.insert(5, " world"); // "hello world"
+    t.insert_impl(0, "hello");
+    t.insert_impl(5, " world"); // "hello world"
     t.erase(2, 7);
     t.get_string.should == "held";
 }
@@ -290,12 +289,12 @@ unittest {
 unittest {
     auto t = Piece_Table.create_empty();
     scope(exit) t.destroy();
-    t.insert(0, "h");
-    t.insert(1, "e");
-    t.insert(2, "l");
-    t.insert(3, "l");
-    t.insert(4, "o");
-    t.insert(5, " world"); // "hello world"
+    t.insert_impl(0, "h");
+    t.insert_impl(1, "e");
+    t.insert_impl(2, "l");
+    t.insert_impl(3, "l");
+    t.insert_impl(4, "o");
+    t.insert_impl(5, " world"); // "hello world"
     t.erase(2, 7);
     t.inspect_string();
     t.get_string.should == "held";
@@ -305,40 +304,40 @@ unittest {
 unittest {
     auto t = Piece_Table.create_empty();
     scope(exit) t.destroy();
-    t.insert(0, "hello");
+    t.insert_impl(0, "hello");
     t.erase(2, 1);
     t.string_size_for_piece_range(t.pieces.data).should == 4;
     t.get_string.should == "helo";
 }
 
-@("insert: at start prepends")
+@("insert_impl: at start prepends")
 unittest {
     auto t = Piece_Table.create_empty();
     scope(exit) t.destroy();
-    t.insert(0, "world");
-    t.insert(0, "hello ");
+    t.insert_impl(0, "world");
+    t.insert_impl(0, "hello ");
     t.pieces.length.should == 2; // "world" + "hello "
     t.pieces.mut_data[0].should == Piece(5, 6, Buffer.Add); // "hello "
     t.pieces.mut_data[1].should == Piece(0, 5, Buffer.Add); // "world"
 }
 
-@("insert: at end appends")
+@("insert_impl: at end appends")
 unittest {
     auto t = Piece_Table.create_empty();
     scope(exit) t.destroy();
-    t.insert(0, "hello");
-    t.insert(5, " world");
+    t.insert_impl(0, "hello");
+    t.insert_impl(5, " world");
     t.pieces.length.should == 2; //"hello" + " world"
     t.pieces.mut_data[0].should == Piece(0, 5, Buffer.Add);
     t.pieces.mut_data[1].should == Piece(5, 6, Buffer.Add);
 }
 
-@("insert: mid-piece splits correctly")
+@("insert_impl: mid-piece splits correctly")
 unittest {
     auto t = Piece_Table.create_empty();
     scope(exit) t.destroy();
-    t.insert(0, "helloworld");
-    t.insert(5, " ");
+    t.insert_impl(0, "helloworld");
+    t.insert_impl(5, " ");
     t.pieces.length.should == 3; //left + " " + right
     t.pieces.mut_data[0].should == Piece(0, 5, Buffer.Add);  // "hello"
     t.pieces.mut_data[1].should == Piece(10, 1, Buffer.Add); // " "
@@ -346,13 +345,13 @@ unittest {
     t.inspect_string();
 }
 
-@("insert: at piece boundary does not split")
+@("insert_impl: at piece boundary does not split")
 unittest {
     auto t = Piece_Table.create_empty();
     scope(exit) t.destroy();
-    t.insert(0, "hello");
-    t.insert(5, " world");
-    t.insert(5, " beautiful");
+    t.insert_impl(0, "hello");
+    t.insert_impl(5, " world");
+    t.insert_impl(5, " beautiful");
     t.pieces.length.should == 3; // "hello" + " beautiful" + " world"
     t.pieces.mut_data[0].should == Piece(0, 5, Buffer.Add);
     t.pieces.mut_data[1].should == Piece(11, 10, Buffer.Add); // " beautiful"
@@ -360,36 +359,36 @@ unittest {
     t.inspect_string();
 }
 
-@("insert: empty string is no-op")
+@("insert_impl: empty string is no-op")
 unittest {
     auto t = Piece_Table.create();
     scope(exit) t.destroy();
-    t.insert(0, "hello");
+    t.insert_impl(0, "hello");
     auto len = t.pieces.length;
-    t.insert(2, "");
+    t.insert_impl(2, "");
     t.pieces.length.should == len;
     t.pieces.mut_data[1].should == Piece(0, 5, Buffer.Add);
 }
 
-@("insert: single character")
+@("insert_impl: single character")
 unittest {
     auto t = Piece_Table.create();
     scope(exit) t.destroy();
-    t.insert(0, "hllo");
-    t.insert(1, "e");
+    t.insert_impl(0, "hllo");
+    t.insert_impl(1, "e");
     t.pieces.length.should == 4; // sentinel + "h" + "e" + "llo"
     t.pieces.mut_data[1].should == Piece(0, 1, Buffer.Add);  // "h"
     t.pieces.mut_data[2].should == Piece(4, 1, Buffer.Add);  // "e"
     t.pieces.mut_data[3].should == Piece(1, 3, Buffer.Add);  // "llo"
 }
 
-@("insert: consecutive inserts at same position")
+@("insert_impl: consecutive inserts at same position")
 unittest {
     auto t = Piece_Table.create();
     scope(exit) t.destroy();
-    t.insert(0, "c");
-    t.insert(0, "b");
-    t.insert(0, "a");
+    t.insert_impl(0, "c");
+    t.insert_impl(0, "b");
+    t.insert_impl(0, "a");
     t.pieces.length.should == 4; // sentinel + "a" + "b" + "c"
     t.pieces.mut_data[1].should == Piece(2, 1, Buffer.Add); // "a"
     t.pieces.mut_data[2].should == Piece(1, 1, Buffer.Add); // "b"
