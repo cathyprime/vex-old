@@ -86,7 +86,7 @@ struct Piece_Table {
 
     private:
 
-    void erase(size_t offset, size_t len)
+    size_t erase(size_t offset, size_t len)
     {
         size_t start_idx = calculate_piece_index_from_position_in_string(offset);
         size_t end_idx   = calculate_piece_index_from_position_in_string(offset + len - 1);
@@ -102,13 +102,13 @@ struct Piece_Table {
             if (delete_begins_at == 0) {
                 current_piece.offset += len;
                 current_piece.size   -= len;
-                return;
+                return 0;
             }
 
             // removing from the end
             if (delete_begins_at + len == current_piece.size) {
                 current_piece.size -= len;
-                return;
+                return 0;
             }
 
             shift_pieces!"right"(start_idx, 1);
@@ -119,7 +119,7 @@ struct Piece_Table {
             right.size   = left.size - delete_begins_at - len;
             right.kind   = left.kind;
             left.size    = delete_begins_at;
-            return;
+            return 0;
         }
 
         size_t chars_before_end_piece = string_size_for_piece_range(pieces.data[0..end_idx]);
@@ -131,8 +131,13 @@ struct Piece_Table {
         end_piece.offset += delete_ends_at;
         end_piece.size   -= delete_ends_at;
 
-        foreach (i; start_idx + 1 .. end_idx)
+        size_t erased_count = 0;
+        foreach (i; start_idx + 1 .. end_idx) {
             pieces.mut_data[i] = Piece.init;
+            erased_count++;
+        }
+
+        return erased_count;
     }
 
     void insert(size_t position, const(char)[] str)
