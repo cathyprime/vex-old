@@ -19,28 +19,29 @@ shared static this()
 }
 
 version(unittest) {
-    import unit_threaded;
+    import dtest;
 
-    @("align_up_pow2: 0 aligned to any power of two is 0")
+    @Name("align_up_pow2")
     unittest {
-        align_up_pow2(0, 4096).should == 0;
-        align_up_pow2(0, 4).should == 0;
+        subcase("0 aligned to any power of two is 0", {
+            align_up_pow2(0, 4096).should == 0;
+            align_up_pow2(0, 4).should == 0;
+        });
+
+        subcase("already-aligned value is unchanged", {
+            align_up_pow2(4096, 4096).should == 4096;
+            align_up_pow2(8192, 4096).should == 8192;
+            align_up_pow2(4, 4).should == 4;
+        });
+
+        subcase("unaligned value rounds up to next multiple", {
+            align_up_pow2(1, 4096).should == 4096;
+            align_up_pow2(4097, 4096).should == 8192;
+            align_up_pow2(3, 4).should == 4;
+            align_up_pow2(5, 4).should == 8;
+        });
     }
 
-    @("align_up_pow2: already-aligned value is unchanged")
-    unittest {
-        align_up_pow2(4096, 4096).should == 4096;
-        align_up_pow2(8192, 4096).should == 8192;
-        align_up_pow2(4, 4).should == 4;
-    }
-
-    @("align_up_pow2: unaligned value rounds up to next multiple")
-    unittest {
-        align_up_pow2(1, 4096).should == 4096;
-        align_up_pow2(4097, 4096).should == 8192;
-        align_up_pow2(3, 4).should == 4;
-        align_up_pow2(5, 4).should == 8;
-    }
 }
 
 struct Dynamic_Array(T) {
@@ -141,11 +142,11 @@ struct Dynamic_Array(T) {
 }
 
 version(unittest):
-import unit_threaded;
-Dynamic_Array!char* g_array;
+import dtest;
 
-@Setup void setup()
-{
+@Name("Dynamic_Array tests")
+unittest {
+    Dynamic_Array!char* g_array;
     g_array = cast(Dynamic_Array!char*) mem_reserve(append_array_reserve_size);
     if (g_array is null) return;
 
@@ -155,185 +156,157 @@ Dynamic_Array!char* g_array;
 
     g_array.pos = Dynamic_Array!char.sizeof;
     g_array.commit_pos = append_array_commit_size;
-}
 
-@Shutdown void shutdown()
-{
+    subcase("length setter: reduces length", {
+        *g_array ~= "hello";
+        g_array.length = 3;
+        g_array.data.should == "hel";
+    });
+
+    subcase("length setter: set to zero empties array", {
+        *g_array ~= "hello";
+        g_array.length = 0;
+        g_array.data.length.should == 0;
+    });
+
+    subcase("length setter: pop last", {
+        *g_array ~= "hello";
+        g_array.length = g_array.length - 1;
+        g_array.data.length.should == 4;
+    });
+
+    subcase("length", {
+        *g_array ~= "hello";
+        g_array.length.should == 5;
+    });
+
+    subcase("Dynamic_Array!char.create returns non-null", {
+        auto arr = Dynamic_Array!char.create();
+        arr.should.not == null;
+        arr.destroy();
+    });
+
+    subcase("Dynamic_Array!char pos starts after the struct header", {
+        g_array.pos.should == Dynamic_Array!char.sizeof;
+    });
+
+    subcase("Dynamic_Array!char commit_pos equals commit_size initially", {
+        g_array.commit_pos.should == g_array.commit_size;
+    });
+
+    subcase("ensure_fits(0) succeeds without changing commit_pos", {
+        size_t before = g_array.commit_pos;
+        g_array.ensure_fits(0);
+        g_array.commit_pos.should == before;
+    });
+
+    subcase("ensure_fits with small request succeeds without extending commit", {
+        size_t before = g_array.commit_pos;
+        g_array.ensure_fits(16);
+        g_array.commit_pos.should == before;
+    });
+
+    subcase("ensure_fits extending beyond commit_pos commits more pages", {
+        size_t free = g_array.commit_pos - g_array.pos;
+        size_t before = g_array.commit_pos;
+        g_array.ensure_fits(free + 1);
+        (g_array.commit_pos > before).should == true;
+    });
+
+    subcase("ensure_fits requesting more than available reserve dies", {
+        g_array.ensure_fits(g_array.reserve_size).throws!Error;
+    });
+
+    subcase("append char[] advances pos by length", {
+        size_t before = g_array.pos;
+        *g_array ~= "hello";
+        g_array.pos.should == before + 5;
+    });
+
+    subcase("append char[] stores correct bytes", {
+        *g_array ~= "hello";
+        g_array.data.should == "hello";
+    });
+
+    subcase("append char advances pos by 1", {
+        size_t before = g_array.pos;
+        *g_array ~= 'x';
+        g_array.pos.should == before + 1;
+    });
+
+    subcase("append char stores correct byte", {
+        *g_array ~= 'x';
+        g_array.data.should == "x";
+    });
+
+    subcase("append char[] then char produces correct data", {
+        *g_array ~= "hi";
+        *g_array ~= '!';
+        g_array.data.should == "hi!";
+    });
+
+    subcase("disallowed copying", {
+        static assert(!__traits(compiles, { Dynamic_Array!char copy = *g_array; }));
+    });
+
+    subcase("clone correcly copied", {
+        *g_array ~= "Hello, World!";
+
+        auto clone = g_array.clone();
+        scope(exit) clone.destroy();
+
+        if (g_array !is null)
+            mem_release(g_array, append_array_reserve_size);
+
+        g_array = null;
+
+        clone.data.should == "Hello, World!";
+    });
+
+    subcase("alias this: implicit conversion to slice", {
+        *g_array ~= "hello";
+        const(char)[] s = *g_array;
+        s.should == "hello";
+    });
+
+    subcase("alias this: .length via slice", {
+        *g_array ~= "abc";
+        (*g_array).length.should == 3;
+    });
+
+    subcase("alias this: foreach iteration", {
+        *g_array ~= "hi";
+        char[] result;
+        foreach (c; *g_array)
+            result ~= c;
+        result.should == "hi";
+    });
+
+    subcase("alias this: index operator", {
+        *g_array ~= "xyz";
+        char c0 = (*g_array)[0];
+        char c2 = (*g_array)[2];
+        c0.should == 'x';
+        c2.should == 'z';
+    });
+
+    subcase("alias this: dollar operator", {
+        *g_array ~= "hello";
+        char last = (*g_array)[$ - 1];
+        last.should == 'o';
+    });
+
+    subcase("alias this: slice operator", {
+        *g_array ~= "hello";
+        (*g_array)[1..4].should == "ell";
+    });
+
+    subcase("alias this: pass as const(char)[] to function", {
+        static bool takes_slice(const(char)[] s) { return s == "hey"; }
+        *g_array ~= "hey";
+        takes_slice(*g_array).should == true;
+    });
+
     if (g_array !is null)
         mem_release(g_array, append_array_reserve_size);
-}
-
-@("length setter: reduces length")
-unittest {
-    *g_array ~= "hello";
-    g_array.length = 3;
-    g_array.data.should == "hel";
-}
-
-@("length setter: set to zero empties array")
-unittest {
-    *g_array ~= "hello";
-    g_array.length = 0;
-    g_array.data.length.should == 0;
-}
-
-@("length setter: pop last")
-unittest {
-    *g_array ~= "hello";
-    g_array.length = g_array.length - 1;
-    g_array.data.length.should == 4;
-}
-
-@("length")
-unittest {
-    *g_array ~= "hello";
-    g_array.length.should == 5;
-}
-
-@("Dynamic_Array!char.create returns non-null")
-unittest {
-    auto arr = Dynamic_Array!char.create();
-    arr.should.not == null;
-    arr.destroy();
-}
-
-@("Dynamic_Array!char pos starts after the struct header")
-unittest {
-    g_array.pos.should == Dynamic_Array!char.sizeof;
-}
-
-@("Dynamic_Array!char commit_pos equals commit_size initially")
-unittest {
-    g_array.commit_pos.should == g_array.commit_size;
-}
-
-@("ensure_fits(0) succeeds without changing commit_pos")
-unittest {
-    size_t before = g_array.commit_pos;
-    g_array.ensure_fits(0);
-    g_array.commit_pos.should == before;
-}
-
-@("ensure_fits with small request succeeds without extending commit")
-unittest {
-    size_t before = g_array.commit_pos;
-    g_array.ensure_fits(16);
-    g_array.commit_pos.should == before;
-}
-
-@("ensure_fits extending beyond commit_pos commits more pages")
-unittest {
-    size_t free = g_array.commit_pos - g_array.pos;
-    size_t before = g_array.commit_pos;
-    g_array.ensure_fits(free + 1);
-    (g_array.commit_pos > before).should == true;
-}
-
-@("ensure_fits requesting more than available reserve dies")
-unittest {
-    g_array.ensure_fits(g_array.reserve_size).shouldThrow!Error;
-}
-
-@("append char[] advances pos by length")
-unittest {
-    size_t before = g_array.pos;
-    *g_array ~= "hello";
-    g_array.pos.should == before + 5;
-}
-
-@("append char[] stores correct bytes")
-unittest {
-    *g_array ~= "hello";
-    g_array.data.should == "hello";
-}
-
-@("append char advances pos by 1")
-unittest {
-    size_t before = g_array.pos;
-    *g_array ~= 'x';
-    g_array.pos.should == before + 1;
-}
-
-@("append char stores correct byte")
-unittest {
-    *g_array ~= 'x';
-    g_array.data.should == "x";
-}
-
-@("append char[] then char produces correct data")
-unittest {
-    *g_array ~= "hi";
-    *g_array ~= '!';
-    g_array.data.should == "hi!";
-}
-
-@("disallowed copying")
-unittest {
-    static assert(!__traits(compiles, { Dynamic_Array!char copy = *g_array; }));
-}
-
-@("clone correcly copied")
-unittest {
-    *g_array ~= "Hello, World!";
-
-    auto clone = g_array.clone();
-    scope(exit) clone.destroy();
-
-    if (g_array !is null)
-        mem_release(g_array, append_array_reserve_size);
-
-    g_array = null;
-
-    clone.data.should == "Hello, World!";
-}
-
-@("alias this: implicit conversion to slice")
-unittest {
-    *g_array ~= "hello";
-    const(char)[] s = *g_array;
-    s.should == "hello";
-}
-
-@("alias this: .length via slice")
-unittest {
-    *g_array ~= "abc";
-    (*g_array).length.should == 3;
-}
-
-@("alias this: foreach iteration")
-unittest {
-    *g_array ~= "hi";
-    char[] result;
-    foreach (c; *g_array)
-        result ~= c;
-    result.should == "hi";
-}
-
-@("alias this: index operator")
-unittest {
-    *g_array ~= "xyz";
-    char c0 = (*g_array)[0];
-    char c2 = (*g_array)[2];
-    c0.should == 'x';
-    c2.should == 'z';
-}
-
-@("alias this: dollar operator")
-unittest {
-    *g_array ~= "hello";
-    char last = (*g_array)[$ - 1];
-    last.should == 'o';
-}
-
-@("alias this: slice operator")
-unittest {
-    *g_array ~= "hello";
-    (*g_array)[1..4].should == "ell";
-}
-
-@("alias this: pass as const(char)[] to function")
-unittest {
-    static bool takes_slice(const(char)[] s) { return s == "hey"; }
-    *g_array ~= "hey";
-    takes_slice(*g_array).should == true;
 }

@@ -4,7 +4,7 @@ package import vex.types.dynamic_array;
 import vex.utils;
 
 version(unittest) {
-    import unit_threaded;
+    import dtest;
 
     Piece_Table make_table(Piece[] ps...)
     out (pt; pt.original !is null && pt.add !is null && pt.pieces !is null)
@@ -183,12 +183,12 @@ struct Piece_Table {
 
     version(unittest) void inspect_string() const
     {
-        writelnUt(get_string());
+        info(get_string());
     }
 
-    version(unittest) char[] get_string() const
+    version(unittest) string get_string() const
     {
-        char[] result;
+        string result;
         foreach (ref piece; *pieces) {
             if (piece.size == 0) continue;
             auto buf = piece.kind == Buffer.Original ? original : add.data;
@@ -399,7 +399,7 @@ unittest {
 unittest {
     auto t = make_table();
     scope(exit) t.pieces.destroy();
-    t.calculate_piece_index_from_position_in_string(0).shouldThrow!Error;
+    t.calculate_piece_index_from_position_in_string(0).throws!Error;
 }
 
 @("calculate_piece_index_from_position_in_string: single piece, position 0 returns 0")

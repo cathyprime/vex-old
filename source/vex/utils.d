@@ -50,7 +50,7 @@ noreturn die(const(char)[] msg = "fatal error") @nogc nothrow
     }
 }
 
-version(unittest) import unit_threaded;
+version(unittest) import dtest;
 
 @("ASCII U+0041 encodes to 1 byte")
 unittest {
