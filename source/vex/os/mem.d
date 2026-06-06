@@ -1,44 +1,45 @@
 module vex.os.mem;
 
-version(unittest) import dtest;
+version(unittest) {
+    import dtest;
+    @Name("get_pagesize returns power of two >= 4096")
+    unittest {
+        size_t ps = get_pagesize();
+        (ps >= 4096).should == true;
+        (ps & (ps - 1)).should == 0;
+    }
 
-@Name("get_pagesize returns power of two >= 4096")
-unittest {
-    size_t ps = get_pagesize();
-    (ps >= 4096).should == true;
-    (ps & (ps - 1)).should == 0;
-}
+    @Name("Memory tests")
+    unittest {
+        size_t g_ps = get_pagesize();
+        void* g_p = mem_reserve(g_ps);
 
-@Name("Memory tests")
-unittest {
-    size_t g_ps = get_pagesize();
-    void* g_p = mem_reserve(g_ps);
-
-    subcase("mem_reserve returns non-null", {
-        g_p.should.not == null;
-    });
-
-    subcase("mem_commit makes memory writable", {
-        mem_commit(g_p, g_ps).should == true;
-        *(cast(ubyte*) g_p) = 0xAB;
-        (*(cast(ubyte*) g_p)).should == 0xAB;
-    });
-
-    subcase({
-        mem_commit(g_p, g_ps);
-
-        subcase("mem_decommit succeeds on committed page", {
-            mem_decommit(g_p, g_ps).should == true;
+        subcase("mem_reserve returns non-null", {
+            g_p.should.not == null;
         });
 
-        subcase("mem_release succeeds", {
-            mem_release(g_p, g_ps).should == true;
-            g_p = null;
+        subcase("mem_commit makes memory writable", {
+            mem_commit(g_p, g_ps).should == true;
+            *(cast(ubyte*) g_p) = 0xAB;
+            (*(cast(ubyte*) g_p)).should == 0xAB;
         });
-    });
 
-    if (g_p !is null)
-        mem_release(g_p, g_ps);
+        subcase({
+            mem_commit(g_p, g_ps);
+
+            subcase("mem_decommit succeeds on committed page", {
+                mem_decommit(g_p, g_ps).should == true;
+            });
+
+            subcase("mem_release succeeds", {
+                mem_release(g_p, g_ps).should == true;
+                g_p = null;
+            });
+        });
+
+        if (g_p !is null)
+            mem_release(g_p, g_ps);
+    }
 }
 
 @nogc nothrow:

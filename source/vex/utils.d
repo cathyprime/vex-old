@@ -50,50 +50,52 @@ noreturn die(const(char)[] msg = "fatal error") @nogc nothrow
     }
 }
 
-version(unittest) import dtest;
+version(unittest) {
+    import dtest;
 
-@Name("ASCII U+0041 encodes to 1 byte")
-unittest {
-    auto r = to_str(0x41);
-    r.isNull.should == false;
-    r.get.len.should == 1;
-    r.get[].should == "A";
-}
+    @Name("ASCII U+0041 encodes to 1 byte")
+    unittest {
+        auto r = to_str(0x41);
+        r.isNull.should == false;
+        r.get.len.should == 1;
+        r.get[].should == "A";
+    }
 
-@Name("2-byte U+00A9 ©")
-unittest {
-    auto r = to_str(0xA9);
-    r.isNull.should == false;
-    r.get.len.should == 2;
-    r.get[].should == "\xC2\xA9";
-}
+    @Name("2-byte U+00A9 ©")
+    unittest {
+        auto r = to_str(0xA9);
+        r.isNull.should == false;
+        r.get.len.should == 2;
+        r.get[].should == "\xC2\xA9";
+    }
 
-@Name("3-byte U+20AC €")
-unittest {
-    auto r = to_str(0x20AC);
-    r.isNull.should == false;
-    r.get.len.should == 3;
-    r.get[].should == "\xE2\x82\xAC";
-}
+    @Name("3-byte U+20AC €")
+    unittest {
+        auto r = to_str(0x20AC);
+        r.isNull.should == false;
+        r.get.len.should == 3;
+        r.get[].should == "\xE2\x82\xAC";
+    }
 
-@Name("4-byte U+1F600 😀")
-unittest {
-    auto r = to_str(0x1F600);
-    r.isNull.should == false;
-    r.get.len.should == 4;
-    r.get[].should == "\xF0\x9F\x98\x80";
-}
+    @Name("4-byte U+1F600 😀")
+    unittest {
+        auto r = to_str(0x1F600);
+        r.isNull.should == false;
+        r.get.len.should == 4;
+        r.get[].should == "\xF0\x9F\x98\x80";
+    }
 
-@Name("out-of-range U+110000 → null")
-unittest {
-    auto r = to_str(cast(dchar) 0x110000);
-    r.isNull.should == true;
-}
+    @Name("out-of-range U+110000 → null")
+    unittest {
+        auto r = to_str(cast(dchar) 0x110000);
+        r.isNull.should == true;
+    }
 
-@Name("null byte U+0000 → 1-byte sequence")
-unittest {
-    auto r = to_str(0);
-    r.isNull.should == false;
-    r.get.len.should == 1;
-    r.get.buf[0].should == 0;
+    @Name("null byte U+0000 → 1-byte sequence")
+    unittest {
+        auto r = to_str(0);
+        r.isNull.should == false;
+        r.get.len.should == 1;
+        r.get.buf[0].should == 0;
+    }
 }
