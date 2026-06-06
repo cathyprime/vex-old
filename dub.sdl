@@ -15,7 +15,7 @@ configuration "application" {
 }
 
 configuration "unittest" {
-    dependency "dtest" repository="git+https://git.cathy64.cc/cathy64_t/dtest.git" version="~v1.1.0"
+    dependency "dtest" repository="git+https://git.cathy64.cc/cathy64_t/dtest.git" version="~v1.2.0"
     targetType "executable"
     dflags "-main"
     excludedSourceFiles "source/main.d"

@@ -9,6 +9,7 @@ unittest {
     (ps & (ps - 1)).should == 0;
 }
 
+@Name("Memory tests")
 unittest {
     size_t g_ps = get_pagesize();
     void* g_p = mem_reserve(g_ps);
@@ -23,15 +24,17 @@ unittest {
         (*(cast(ubyte*) g_p)).should == 0xAB;
     });
 
-    subcase("mem_decommit succeeds on committed page", {
+    subcase({
         mem_commit(g_p, g_ps);
-        mem_decommit(g_p, g_ps).should == true;
-    });
 
-    subcase("mem_release succeeds", {
-        mem_commit(g_p, g_ps);
-        mem_release(g_p, g_ps).should == true;
-        g_p = null;
+        subcase("mem_decommit succeeds on committed page", {
+            mem_decommit(g_p, g_ps).should == true;
+        });
+
+        subcase("mem_release succeeds", {
+            mem_release(g_p, g_ps).should == true;
+            g_p = null;
+        });
     });
 
     if (g_p !is null)

@@ -52,7 +52,7 @@ noreturn die(const(char)[] msg = "fatal error") @nogc nothrow
 
 version(unittest) import dtest;
 
-@("ASCII U+0041 encodes to 1 byte")
+@Name("ASCII U+0041 encodes to 1 byte")
 unittest {
     auto r = to_str(0x41);
     r.isNull.should == false;
@@ -60,7 +60,7 @@ unittest {
     r.get[].should == "A";
 }
 
-@("2-byte U+00A9 ©")
+@Name("2-byte U+00A9 ©")
 unittest {
     auto r = to_str(0xA9);
     r.isNull.should == false;
@@ -68,7 +68,7 @@ unittest {
     r.get[].should == "\xC2\xA9";
 }
 
-@("3-byte U+20AC €")
+@Name("3-byte U+20AC €")
 unittest {
     auto r = to_str(0x20AC);
     r.isNull.should == false;
@@ -76,7 +76,7 @@ unittest {
     r.get[].should == "\xE2\x82\xAC";
 }
 
-@("4-byte U+1F600 😀")
+@Name("4-byte U+1F600 😀")
 unittest {
     auto r = to_str(0x1F600);
     r.isNull.should == false;
@@ -84,13 +84,13 @@ unittest {
     r.get[].should == "\xF0\x9F\x98\x80";
 }
 
-@("out-of-range U+110000 → null")
+@Name("out-of-range U+110000 → null")
 unittest {
     auto r = to_str(cast(dchar) 0x110000);
     r.isNull.should == true;
 }
 
-@("null byte U+0000 → 1-byte sequence")
+@Name("null byte U+0000 → 1-byte sequence")
 unittest {
     auto r = to_str(0);
     r.isNull.should == false;

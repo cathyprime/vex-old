@@ -144,7 +144,7 @@ struct Dynamic_Array(T) {
 version(unittest):
 import dtest;
 
-@Name("Dynamic_Array tests")
+@Name("Dynamic_Array")
 unittest {
     Dynamic_Array!char* g_array;
     g_array = cast(Dynamic_Array!char*) mem_reserve(append_array_reserve_size);
@@ -157,92 +157,98 @@ unittest {
     g_array.pos = Dynamic_Array!char.sizeof;
     g_array.commit_pos = append_array_commit_size;
 
-    subcase("length setter: reduces length", {
+    subcase("length setter", {
         *g_array ~= "hello";
-        g_array.length = 3;
-        g_array.data.should == "hel";
+
+        subcase("returns correct value", {
+            g_array.length.should == 5;
+        });
+
+        subcase("reduces length", {
+            g_array.length = 3;
+            g_array.data.should == "hel";
+        });
+
+        subcase("set to zero empties array", {
+            g_array.length = 0;
+            g_array.data.length.should == 0;
+        });
+
+        subcase("pop last", {
+            g_array.length = g_array.length - 1;
+            g_array.data.length.should == 4;
+        });
     });
 
-    subcase("length setter: set to zero empties array", {
-        *g_array ~= "hello";
-        g_array.length = 0;
-        g_array.data.length.should == 0;
+    subcase("Dynamic_Array!char", {
+        subcase("create returns non-null", {
+            auto arr = Dynamic_Array!char.create();
+            arr.should.not == null;
+            arr.destroy();
+        });
+
+        subcase("Dynamic_Array!char pos starts after the struct header", {
+            g_array.pos.should == Dynamic_Array!char.sizeof;
+        });
+
+        subcase("Dynamic_Array!char commit_pos equals commit_size initially", {
+            g_array.commit_pos.should == g_array.commit_size;
+        });
     });
 
-    subcase("length setter: pop last", {
-        *g_array ~= "hello";
-        g_array.length = g_array.length - 1;
-        g_array.data.length.should == 4;
+    subcase("ensure_fits", {
+        subcase("(0) succeeds without changing commit_pos", {
+            size_t before = g_array.commit_pos;
+            g_array.ensure_fits(0);
+            g_array.commit_pos.should == before;
+        });
+
+        subcase("with small request succeeds without extending commit", {
+            size_t before = g_array.commit_pos;
+            g_array.ensure_fits(16);
+            g_array.commit_pos.should == before;
+        });
+
+        subcase("extending beyond commit_pos commits more pages", {
+            size_t free = g_array.commit_pos - g_array.pos;
+            size_t before = g_array.commit_pos;
+            g_array.ensure_fits(free + 1);
+            (g_array.commit_pos > before).should == true;
+        });
+
+        subcase("requesting more than available reserve dies", {
+            g_array.ensure_fits(g_array.reserve_size).throws!Error;
+        });
     });
 
-    subcase("length", {
-        *g_array ~= "hello";
-        g_array.length.should == 5;
-    });
+    subcase("append char[]", {
+        subcase("advances pos by length", {
+            size_t before = g_array.pos;
+            *g_array ~= "hello";
+            g_array.pos.should == before + 5;
+        });
 
-    subcase("Dynamic_Array!char.create returns non-null", {
-        auto arr = Dynamic_Array!char.create();
-        arr.should.not == null;
-        arr.destroy();
-    });
+        subcase("stores correct bytes", {
+            *g_array ~= "hello";
+            g_array.data.should == "hello";
+        });
 
-    subcase("Dynamic_Array!char pos starts after the struct header", {
-        g_array.pos.should == Dynamic_Array!char.sizeof;
-    });
+        subcase("advances pos by 1", {
+            size_t before = g_array.pos;
+            *g_array ~= 'x';
+            g_array.pos.should == before + 1;
+        });
 
-    subcase("Dynamic_Array!char commit_pos equals commit_size initially", {
-        g_array.commit_pos.should == g_array.commit_size;
-    });
+        subcase("stores correct byte", {
+            *g_array ~= 'x';
+            g_array.data.should == "x";
+        });
 
-    subcase("ensure_fits(0) succeeds without changing commit_pos", {
-        size_t before = g_array.commit_pos;
-        g_array.ensure_fits(0);
-        g_array.commit_pos.should == before;
-    });
-
-    subcase("ensure_fits with small request succeeds without extending commit", {
-        size_t before = g_array.commit_pos;
-        g_array.ensure_fits(16);
-        g_array.commit_pos.should == before;
-    });
-
-    subcase("ensure_fits extending beyond commit_pos commits more pages", {
-        size_t free = g_array.commit_pos - g_array.pos;
-        size_t before = g_array.commit_pos;
-        g_array.ensure_fits(free + 1);
-        (g_array.commit_pos > before).should == true;
-    });
-
-    subcase("ensure_fits requesting more than available reserve dies", {
-        g_array.ensure_fits(g_array.reserve_size).throws!Error;
-    });
-
-    subcase("append char[] advances pos by length", {
-        size_t before = g_array.pos;
-        *g_array ~= "hello";
-        g_array.pos.should == before + 5;
-    });
-
-    subcase("append char[] stores correct bytes", {
-        *g_array ~= "hello";
-        g_array.data.should == "hello";
-    });
-
-    subcase("append char advances pos by 1", {
-        size_t before = g_array.pos;
-        *g_array ~= 'x';
-        g_array.pos.should == before + 1;
-    });
-
-    subcase("append char stores correct byte", {
-        *g_array ~= 'x';
-        g_array.data.should == "x";
-    });
-
-    subcase("append char[] then char produces correct data", {
-        *g_array ~= "hi";
-        *g_array ~= '!';
-        g_array.data.should == "hi!";
+        subcase("then char produces correct data", {
+            *g_array ~= "hi";
+            *g_array ~= '!';
+            g_array.data.should == "hi!";
+        });
     });
 
     subcase("disallowed copying", {
@@ -263,48 +269,50 @@ unittest {
         clone.data.should == "Hello, World!";
     });
 
-    subcase("alias this: implicit conversion to slice", {
-        *g_array ~= "hello";
-        const(char)[] s = *g_array;
-        s.should == "hello";
-    });
+    subcase("alias this", {
+        subcase("implicit conversion to slice", {
+            *g_array ~= "hello";
+            const(char)[] s = *g_array;
+            s.should == "hello";
+        });
 
-    subcase("alias this: .length via slice", {
-        *g_array ~= "abc";
-        (*g_array).length.should == 3;
-    });
+        subcase(".length via slice", {
+            *g_array ~= "abc";
+            (*g_array).length.should == 3;
+        });
 
-    subcase("alias this: foreach iteration", {
-        *g_array ~= "hi";
-        char[] result;
-        foreach (c; *g_array)
-            result ~= c;
-        result.should == "hi";
-    });
+        subcase("foreach iteration", {
+            *g_array ~= "hi";
+            char[] result;
+            foreach (c; *g_array)
+                result ~= c;
+            result.should == "hi";
+        });
 
-    subcase("alias this: index operator", {
-        *g_array ~= "xyz";
-        char c0 = (*g_array)[0];
-        char c2 = (*g_array)[2];
-        c0.should == 'x';
-        c2.should == 'z';
-    });
+        subcase("index operator", {
+            *g_array ~= "xyz";
+            char c0 = (*g_array)[0];
+            char c2 = (*g_array)[2];
+            c0.should == 'x';
+            c2.should == 'z';
+        });
 
-    subcase("alias this: dollar operator", {
-        *g_array ~= "hello";
-        char last = (*g_array)[$ - 1];
-        last.should == 'o';
-    });
+        subcase("dollar operator", {
+            *g_array ~= "hello";
+            char last = (*g_array)[$ - 1];
+            last.should == 'o';
+        });
 
-    subcase("alias this: slice operator", {
-        *g_array ~= "hello";
-        (*g_array)[1..4].should == "ell";
-    });
+        subcase("slice operator", {
+            *g_array ~= "hello";
+            (*g_array)[1..4].should == "ell";
+        });
 
-    subcase("alias this: pass as const(char)[] to function", {
-        static bool takes_slice(const(char)[] s) { return s == "hey"; }
-        *g_array ~= "hey";
-        takes_slice(*g_array).should == true;
+        subcase("pass as const(char)[] to function", {
+            static bool takes_slice(const(char)[] s) { return s == "hey"; }
+            *g_array ~= "hey";
+            takes_slice(*g_array).should == true;
+        });
     });
 
     if (g_array !is null)
