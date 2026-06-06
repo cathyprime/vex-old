@@ -16,10 +16,11 @@ jobs:
         with:
           path: ~/.dub
           key: dub-${{ hashFiles('dub.selections.json') }}
-      - name: Restore third-party libs from package registry
-        uses: ./.forgejo/actions/restore-third-party
+      - name: Cache third-party build
+        uses: actions/cache@v4
         with:
-          token: ${{ secrets.FORGEJO_TOKEN }}
+          path: build/third_party
+          key: third-party-${{ hashFiles('third_party/CMakeLists.txt') }}
       - name: Build
         run: |
           source ~/dlang/dmd-*/activate
@@ -36,10 +37,11 @@ jobs:
         with:
           path: ~/.dub
           key: dub-${{ hashFiles('dub.selections.json') }}
-      - name: Restore third-party libs from package registry
-        uses: ./.forgejo/actions/restore-third-party
+      - name: Cache third-party build
+        uses: actions/cache@v4
         with:
-          token: ${{ secrets.FORGEJO_TOKEN }}
+          path: build/third_party
+          key: third-party-${{ hashFiles('third_party/CMakeLists.txt') }}
       - name: Run tests
         run: |
           source ~/dlang/dmd-*/activate
