@@ -17,8 +17,8 @@ configuration "application" {
 configuration "unittest" {
     dependency "dtest" repository="git+https://git.cathy64.cc/cathy64_t/dtest.git" version="~v1.2.0"
     targetType "executable"
-    dflags "-main"
     excludedSourceFiles "source/main.d"
-    sourceFiles "build/ut_discover.d"
+    mainSourceFile "build/ut_discover.d" -- just so silence goes away as we gen main anyway
+    dflags "-main"
     preBuildCommands "$DUB run dtest:discovery -- -o build/ut_discover.d -e source/main.d"
 }
