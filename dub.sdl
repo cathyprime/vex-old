@@ -15,9 +15,10 @@ configuration "application" {
 }
 
 configuration "unittest" {
-    dependency "unit-threaded" version="==2.2.3"
+    dependency "dtest" repository="git+https://git.cathy64.cc/cathy64_t/dtest.git" version="~v1.2.1"
     targetType "executable"
-    mainSourceFile "build/ut.d"
     excludedSourceFiles "source/main.d"
-    preBuildCommands "$DUB run --compiler=$DC unit-threaded -c gen_ut_main -- -f build/ut.d -d $DUB source/vex"
+    mainSourceFile "build/ut_discover.d" -- just so silence goes away as we gen main anyway
+    dflags "-main"
+    preBuildCommands "$DUB run dtest:discovery -- -o build/ut_discover.d -e source/main.d"
 }

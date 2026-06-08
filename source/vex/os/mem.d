@@ -1,55 +1,44 @@
 module vex.os.mem;
 
-version(unittest) import unit_threaded;
-
-@("get_pagesize returns power of two >= 4096")
-unittest {
-    size_t ps = get_pagesize();
-    (ps >= 4096).should == true;
-    (ps & (ps - 1)).should == 0;
-}
-
 version(unittest) {
-    size_t g_ps;
-    void* g_p;
-
-    @Setup
-    void setup()
-    {
-        g_ps = get_pagesize();
-        g_p  = mem_reserve(g_ps);
+    import dtest;
+    @Name("get_pagesize returns power of two >= 4096")
+    unittest {
+        size_t ps = get_pagesize();
+        (ps >= 4096).should == true;
+        (ps & (ps - 1)).should == 0;
     }
 
-    @Shutdown
-    void shutdown()
-    {
+    @Name("Memory tests")
+    unittest {
+        size_t g_ps = get_pagesize();
+        void* g_p = mem_reserve(g_ps);
+
+        subcase("mem_reserve returns non-null", {
+            g_p.should.not == null;
+        });
+
+        subcase("mem_commit makes memory writable", {
+            mem_commit(g_p, g_ps).should == true;
+            *(cast(ubyte*) g_p) = 0xAB;
+            (*(cast(ubyte*) g_p)).should == 0xAB;
+        });
+
+        subcase({
+            mixin required!q{mem_commit(g_p, g_ps)};
+
+            subcase("mem_decommit succeeds on committed page", {
+                mem_decommit(g_p, g_ps).should == true;
+            });
+
+            subcase("mem_release succeeds", {
+                mem_release(g_p, g_ps).should == true;
+                g_p = null;
+            });
+        });
+
         if (g_p !is null)
-            mem_release(g_p, g_ps);
-    }
-
-    @("mem_reserve returns non-null")
-    unittest {
-        g_p.should.not == null;
-    }
-
-    @("mem_commit makes memory writable")
-    unittest {
-        mem_commit(g_p, g_ps).should == true;
-        *(cast(ubyte*) g_p) = 0xAB;
-        (*(cast(ubyte*) g_p)).should == 0xAB;
-    }
-
-    @("mem_decommit succeeds on committed page")
-    unittest {
-        mem_commit(g_p, g_ps);
-        mem_decommit(g_p, g_ps).should == true;
-    }
-
-    @("mem_release succeeds")
-    unittest {
-        mem_commit(g_p, g_ps);
-        mem_release(g_p, g_ps).should == true;
-        g_p = null;
+            mixin required!q{mem_release(g_p, g_ps)};
     }
 }
 
