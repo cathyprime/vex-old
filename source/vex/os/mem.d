@@ -25,7 +25,7 @@ version(unittest) {
         });
 
         subcase({
-            mem_commit(g_p, g_ps);
+            mixin required!q{mem_commit(g_p, g_ps)};
 
             subcase("mem_decommit succeeds on committed page", {
                 mem_decommit(g_p, g_ps).should == true;
@@ -38,7 +38,7 @@ version(unittest) {
         });
 
         if (g_p !is null)
-            mem_release(g_p, g_ps);
+            mixin required!q{mem_release(g_p, g_ps)};
     }
 }
 
