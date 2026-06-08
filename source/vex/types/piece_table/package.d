@@ -3,7 +3,6 @@ package import vex.types.dynamic_array;
 
 import vex.utils;
 
-version(unittest) import dtest;
 version(unittest) {
     Piece_Table make_table(Piece[] ps...)
     out (pt; pt.original !is null && pt.add !is null && pt.pieces !is null)
@@ -236,6 +235,9 @@ struct Piece_Table {
         return string_length;
     }
 }
+
+version(unittest):
+import dtest;
 
 @Name("erase")
 unittest {
