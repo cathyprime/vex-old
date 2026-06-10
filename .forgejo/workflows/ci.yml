@@ -7,7 +7,9 @@ on:
 
 jobs:
   build:
-    runs-on: linux
+    runs-on: docker
+    container:
+      image: git.cathy64.cc/rad/vex:latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -16,18 +18,23 @@ jobs:
         with:
           path: ~/.dub
           key: dub-${{ hashFiles('dub.selections.json') }}
-      - name: Restore third-party libs from package registry
-        uses: ./.forgejo/actions/restore-third-party
+      - name: Cache third-party build
+        uses: actions/cache@v4
         with:
-          token: ${{ secrets.FORGEJO_TOKEN }}
+          path: build
+          key: third-party-${{ hashFiles('third_party/CMakeLists.txt') }}
       - name: Build
-        run: |
-          source ~/dlang/dmd-*/activate
-          rdmd build.d
-          dub build --compiler=dmd
+        uses: actions/setup-dlang@main
+        with:
+          command: |
+            rdmd build.d
+            dub build --compiler=ldc2
 
   unit-tests:
-    runs-on: linux
+    needs: build
+    runs-on: docker
+    container:
+      image: git.cathy64.cc/rad/vex:latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,12 +43,27 @@ jobs:
         with:
           path: ~/.dub
           key: dub-${{ hashFiles('dub.selections.json') }}
-      - name: Restore third-party libs from package registry
-        uses: ./.forgejo/actions/restore-third-party
+      - name: Cache third-party build
+        uses: actions/cache@v4
         with:
-          token: ${{ secrets.FORGEJO_TOKEN }}
+          path: build
+          key: third-party-${{ hashFiles('third_party/CMakeLists.txt') }}
       - name: Run tests
-        run: |
-          source ~/dlang/dmd-*/activate
-          rdmd build.d
-          dub test --compiler=dmd
+        uses: actions/setup-dlang@main
+        with:
+          command: |
+            rdmd build.d
+            dub test --compiler=ldc2
+
+  lint:
+    needs: build
+    runs-on: docker
+    container:
+      image: git.cathy64.cc/rad/vex:latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Lint
+        uses: https://git.cathy64.cc/actions/setup-dlang@main
+        with:
+          command: dscanner --config dscanner.ini --styleCheck .
