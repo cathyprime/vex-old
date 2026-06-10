@@ -36,4 +36,4 @@ body:
     id: os
     attributes:
       label: OS and platform
-      placeholder: e.g. Arch Linux x86_64, SDL 3.x.x
+      placeholder: e.g. Linux x86_64
