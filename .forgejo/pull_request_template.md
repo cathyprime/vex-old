@@ -4,6 +4,4 @@
 
 
 
-### Related issues
-
 implements #
