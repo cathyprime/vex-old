@@ -31,9 +31,9 @@ body:
     id: version
     attributes:
       label: Vex version / commit
-      placeholder: e.g. main@abc1234
+      placeholder: e.g. abc1234
   - type: input
     id: os
     attributes:
       label: OS and platform
-      placeholder: e.g. Arch Linux x86_64, SDL 3.x.x
+      placeholder: e.g. Linux x86_64
