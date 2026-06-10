@@ -31,7 +31,7 @@ body:
     id: version
     attributes:
       label: Vex version / commit
-      placeholder: e.g. main@abc1234
+      placeholder: e.g. abc1234
   - type: input
     id: os
     attributes:
