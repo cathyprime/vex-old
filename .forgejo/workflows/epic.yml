@@ -15,3 +15,5 @@ jobs:
       contains(forgejo.event.pull_request.body || '', 'Epic')
     steps:
       - uses: actions/epic-manager@main
+        with:
+          epic-pattern: '^Epic:?\s*#(\d+)'
