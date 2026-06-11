@@ -18,7 +18,7 @@ void inspect_error(const Throwable* t) @nogc nothrow
 
 extern(C) nothrow @trusted:
 
-SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
+SDL_AppResult SDL_AppInit(void** appstate, int, char**)
 {
     import core.stdc.stdlib : malloc;
     import core.lifetime    : emplace;
@@ -62,7 +62,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
     return SDL_AppResult.Continue;
 }
 
-void SDL_AppQuit(void* appstate, SDL_AppResult result)
+void SDL_AppQuit(void* appstate, SDL_AppResult)
 {
     import core.stdc.stdlib : free;
     auto state = cast(Vex_State*) appstate;

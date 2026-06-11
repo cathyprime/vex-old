@@ -11,7 +11,7 @@ jobs:
     name: update related epics
     runs-on: linux
     if: >-
-      contains(forgejo.event.issue.body || '', 'Epic:') ||
-      contains(forgejo.event.pull_request.body || '', 'Epic:')
+      contains(forgejo.event.issue.body || '', 'Epic') ||
+      contains(forgejo.event.pull_request.body || '', 'Epic')
     steps:
       - uses: actions/epic-manager@main
