@@ -13,12 +13,12 @@ version(unittest) {
     }
 }
 
-enum Buffer : ubyte {
+private enum Buffer : ubyte {
     Original,
     Add
 }
 
-struct Piece {
+private struct Piece {
     size_t offset;
     size_t size;
     Buffer kind;
