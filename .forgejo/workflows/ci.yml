@@ -58,7 +58,7 @@ jobs:
             dub test --compiler=ldc2
 
   lint:
-    if: forgejo.event_name == 'pull_request && !startsWith(github.event.pull_request.title, 'CI:')'
+    if: forgejo.event_name == 'pull_request' && !startsWith(github.event.pull_request.title, 'CI:')
     needs: build
     runs-on: docker
     container:
