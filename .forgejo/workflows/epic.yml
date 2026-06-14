@@ -2,9 +2,9 @@ name: Epic
 
 on:
   issues:
-    types: [opened, closed]
+    types: [opened, closed, edited]
   pull_request:
-    types: [opened, closed]
+    types: [opened, closed, edited]
 
 jobs:
   update-epic:
