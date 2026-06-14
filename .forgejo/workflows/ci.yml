@@ -9,6 +9,8 @@ jobs:
   source-guard:
     if: startsWith(github.event.pull_request.title, 'CI:')
     runs-on: docker
+    container:
+      image: git.cathy64.cc/rad/build-base
     steps:
       - name: Check source/* was not modified
         uses: actions/script
