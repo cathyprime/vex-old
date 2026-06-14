@@ -21,7 +21,7 @@ jobs:
             if (changed.length > 0) {
               core.setFailed(`CI: PRs may only modify files inside .forgejo/:\n${changed.join('\n')}`);
             } else {
-              core.info('✅ All changes are within .forgejo/.');
+              core.info('All changes are within .forgejo/.');
             }
   build:
     if: "!startsWith(github.event.pull_request.title, 'CI:')"
