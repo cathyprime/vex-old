@@ -6,6 +6,21 @@ on:
     branches: [main]
 
 jobs:
+  source-guard:
+    if: startsWith(github.event.pull_request.title, 'CI:')
+    runs-on: docker
+    steps:
+      - name: Check source/* was not modified
+        uses: actions/script
+        with:
+          script: |
+            const files = await forgejo.get(`repos/${context.owner}/${context.repo}/pulls/${context.event.pull_request.number}/files`);
+            const changed = files.filter(f => f.filename.startsWith('source/')).map(f => f.filename);
+            if (changed.length > 0) {
+              core.setFailed(`Files in source/* were modified in a CI: PR:\n${changed.join('\n')}`);
+            } else {
+              core.info('✅ No source/* changes detected.');
+            }
   build:
     if: "!startsWith(github.event.pull_request.title, 'CI:')"
     runs-on: docker
