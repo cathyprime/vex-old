@@ -25,6 +25,10 @@ struct Piece {
 }
 
 struct Piece_Table {
+    size_t remove(size_t offset, size_t len) => erase(offset, len);
+    void insert(size_t position, char ch) => insert(position, cast(immutable) (&ch)[0..1]);
+    void insert(size_t position, immutable(char[]) str) => insert_impl(position, str);
+
     private:
     const(char)[] original;
     Dynamic_Array!char* add;
@@ -137,7 +141,7 @@ struct Piece_Table {
         return erased_count;
     }
 
-    void insert_impl(size_t position, const(char)[] str)
+    void insert_impl(size_t position, immutable(char[]) str)
     {
         if (str.length == 0) return;
         Piece add_new_text;

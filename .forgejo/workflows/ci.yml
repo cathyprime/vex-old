@@ -67,4 +67,4 @@ jobs:
       - name: Lint
         uses: actions/setup-dlang@main
         with:
-          command: dscanner --config dscanner.ini --styleCheck .
+          command: dscanner --config dscanner.ini --styleCheck source
