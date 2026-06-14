@@ -1,5 +1,7 @@
 module sdl;
 
+// hello world
+
 @nogc nothrow:
 
 T sdl_check(T)(T val)
