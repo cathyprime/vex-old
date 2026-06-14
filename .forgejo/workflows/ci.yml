@@ -13,7 +13,7 @@ jobs:
       image: git.cathy64.cc/rad/build-base
     steps:
       - name: Check source/* was not modified
-        uses: actions/script
+        uses: actions/script@main
         with:
           script: |
             const files = await forgejo.get(`repos/${context.owner}/${context.repo}/pulls/${context.event.pull_request.number}/files`);
