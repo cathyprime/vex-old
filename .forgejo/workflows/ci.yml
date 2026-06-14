@@ -6,7 +6,25 @@ on:
     branches: [main]
 
 jobs:
+  source-guard:
+    if: startsWith(github.event.pull_request.title, 'CI:')
+    runs-on: docker
+    container:
+      image: git.cathy64.cc/rad/build-base
+    steps:
+      - name: Check only .forgejo/* was modified
+        uses: actions/script@main
+        with:
+          script: |
+            const files = await forgejo.get(`repos/${context.owner}/${context.repo}/pulls/${context.event.pull_request.number}/files`);
+            const changed = files.filter(f => !f.filename.startsWith('.forgejo/')).map(f => f.filename);
+            if (changed.length > 0) {
+              core.setFailed(`CI: PRs may only modify files inside .forgejo/:\n${changed.join('\n')}`);
+            } else {
+              core.info('All changes are within .forgejo/.');
+            }
   build:
+    if: "!startsWith(github.event.pull_request.title, 'CI:')"
     runs-on: docker
     container:
       image: git.cathy64.cc/rad/vex:latest
@@ -31,6 +49,7 @@ jobs:
             dub build --compiler=ldc2
 
   unit-tests:
+    if: "!startsWith(github.event.pull_request.title, 'CI:')"
     needs: build
     runs-on: docker
     container:
@@ -56,7 +75,7 @@ jobs:
             dub test --compiler=ldc2
 
   lint:
-    if: forgejo.event_name == 'pull_request'
+    if: forgejo.event_name == 'pull_request' && !startsWith(github.event.pull_request.title, 'CI:')
     needs: build
     runs-on: docker
     container:

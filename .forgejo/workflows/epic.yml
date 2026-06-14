@@ -1,17 +1,19 @@
-name: Epic
+name: epic
 
 on:
   issues:
-    types: [opened, closed]
+    types: [opened, closed, edited]
   pull_request:
-    types: [opened, closed]
+    types: [opened, closed, edited]
 
 jobs:
   update-epic:
     name: update related epics
     runs-on: linux
     if: >-
+      contains(forgejo.event.issue.body || '', 'epic') ||
       contains(forgejo.event.issue.body || '', 'Epic') ||
+      contains(forgejo.event.pull_request.body || '', 'epic') ||
       contains(forgejo.event.pull_request.body || '', 'Epic')
     steps:
       - uses: actions/epic-manager@main
