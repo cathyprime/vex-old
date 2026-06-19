@@ -14,13 +14,11 @@ void buildThirdParty()
     version (Windows)
     {
         immutable sdlLib    = "SDL3-static.lib";
-        immutable cimguiLib = "cimgui_static.lib";
         immutable mainLib   = "sdl3_main.lib";
     }
     else
     {
         immutable sdlLib    = "libSDL3.a";
-        immutable cimguiLib = "libcimgui_static.a";
         immutable mainLib   = "libsdl3_main.a";
     }
 
@@ -32,14 +30,11 @@ void buildThirdParty()
     if (!exists("build/" ~ sdlLib)) {
         writeln("no build/" ~ sdlLib);
     }
-    if (!exists("build/" ~ cimguiLib)) {
-        writeln("no build/" ~ cimguiLib);
-    }
     if (!exists("build/" ~ mainLib)) {
         writeln("no build/" ~ mainLib);
     }
 
-    if (exists("build/" ~ sdlLib) && exists("build/" ~ cimguiLib) && exists("build/" ~ mainLib)) return;
+    if (exists("build/" ~ sdlLib) && exists("build/" ~ mainLib)) return;
 
     writeln("[build] third_party");
     mkdirRecurse(buildDir);
