@@ -6,7 +6,7 @@ A text editor written in [D](https://dlang.org/), built using [SDL3](https://www
 
 | Target  | Build |
 |---------|-------|
-| Linux   | ![build-linux](https://git.cathy64.cc/cathy64_t/vex/actions/workflows/build-linux.yml/badge.svg?branch=main) |
+| Linux   | ![Linux build](https://git.cathy64.cc/cathy64_t/vex/actions/workflows/build-linux.yml/badge.svg?branch=main&label=Linux%20build) |
 | Windows | _planned_ |
 
 ## Requirements
