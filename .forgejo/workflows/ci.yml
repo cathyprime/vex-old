@@ -12,16 +12,18 @@ jobs:
     container:
       image: git.cathy64.cc/rad/build-base
     steps:
-      - name: Check only .forgejo/* was modified
+      - name: Check only .forgejo/* or README was modified
         uses: actions/script@main
         with:
-          script: |
+          javascript: |
+            const isReadme = (name) => /(^|\/)README(\.[^/]+)?$/i.test(name);
+            const allowed = (name) => name.startsWith('.forgejo/') || isReadme(name);
             const files = await forgejo.get(`repos/${context.owner}/${context.repo}/pulls/${context.event.pull_request.number}/files`);
-            const changed = files.filter(f => !f.filename.startsWith('.forgejo/')).map(f => f.filename);
+            const changed = files.filter(f => !allowed(f.filename)).map(f => f.filename);
             if (changed.length > 0) {
-              core.setFailed(`kind/ci PRs may only modify files inside .forgejo/:\n${changed.join('\n')}`);
+              core.setFailed(`CI: PRs may only modify files inside .forgejo/ or README:\n${changed.join('\n')}`);
             } else {
-              core.info('No changes outside of .forgejo/ directory');
+              core.info('All changes are within .forgejo/ or README.');
             }
   build:
     if: "!contains(forgejo.event.pull_request.labels.*.name, 'kind/ci')"
