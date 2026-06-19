@@ -10,8 +10,8 @@ libs "vulkan" platform="linux"
 libs "vulkan-1" platform="windows"
 
 configuration "application" {
-    lflags "build/libsdl3_main.a" "build/libSDL3.a" "build/libcimgui_static.a" platform="posix"
-    lflags "build/sdl3_main.lib" "build/SDL3-static.lib" "build/cimgui_static.lib" platform="windows"
+    lflags "build/libsdl3_main.a" "build/libSDL3.a" platform="posix"
+    lflags "build/sdl3_main.lib" "build/SDL3-static.lib" platform="windows"
 }
 
 configuration "unittest" {
