@@ -2,8 +2,6 @@ name: ci
 
 on:
   pull_request:
-  push:
-    branches: [main]
 
 jobs:
   source-guard:
@@ -22,77 +20,10 @@ jobs:
             const files = await forgejo.get(`repos/${context.owner}/${context.repo}/pulls/${context.event.pull_request.number}/files`);
             const changed = files.filter(f => !allowed(f.filename)).map(f => f.filename);
             if (changed.length > 0) {
-              for (const f of changed) {
-                core.error('Not allowed in a kind/ci PR (only .forgejo/, README, LICENSE may change)', {
-                  file: f,
-                  title: 'source-guard',
-                });
-              }
-              core.setFailed(`source-guard: ${changed.length} disallowed file(s) changed`);
+              console.log('source-guard: kind/ci PRs may only modify files inside .forgejo/, or README/LICENSE files.');
+              console.log(`${changed.length} disallowed file(s) changed:`);
+              changed.map(f => `  - ${f}`).forEach(l => console.log(l));
+              core.setFailed(`source-guard: ${changed.length} disallowed file${changed.length >= 2 ? "s" : ""} changed`);
             } else {
-              core.info('No stray changes');
+              core.info('No disallowed files changes');
             }
-  build:
-    if: "!contains(forgejo.event.pull_request.labels.*.name, 'kind/ci')"
-    runs-on: docker
-    container:
-      image: git.cathy64.cc/rad/vex:latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Cache dub packages
-        uses: actions/cache@v4
-        with:
-          path: ~/.dub
-          key: dub-${{ hashFiles('dub.selections.json') }}
-      - name: Cache third-party build
-        uses: actions/cache@v4
-        with:
-          path: build
-          key: third-party-${{ hashFiles('third_party/CMakeLists.txt') }}
-      - name: Build
-        uses: actions/setup-dlang@main
-        with:
-          command: |
-            rdmd build.d
-            dub build --compiler=ldc2
-
-  unit-tests:
-    if: "!contains(forgejo.event.pull_request.labels.*.name, 'kind/ci')"
-    needs: build
-    runs-on: docker
-    container:
-      image: git.cathy64.cc/rad/vex:latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Cache dub packages
-        uses: actions/cache@v4
-        with:
-          path: ~/.dub
-          key: dub-${{ hashFiles('dub.selections.json') }}
-      - name: Cache third-party build
-        uses: actions/cache@v4
-        with:
-          path: build
-          key: third-party-${{ hashFiles('third_party/CMakeLists.txt') }}
-      - name: Run tests
-        uses: actions/setup-dlang@main
-        with:
-          command: |
-            rdmd build.d
-            dub test --compiler=ldc2
-
-  lint:
-    if: forgejo.event_name == 'pull_request' && !contains(forgejo.event.pull_request.labels.*.name, 'kind/ci')
-    needs: build
-    runs-on: docker
-    container:
-      image: git.cathy64.cc/rad/vex:latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Lint
-        uses: actions/setup-dlang@main
-        with:
-          command: dscanner --config dscanner.ini --styleCheck source

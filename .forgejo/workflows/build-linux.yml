@@ -1,0 +1,55 @@
+name: build-linux
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: docker
+    container:
+      image: git.cathy64.cc/rad/vex:latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Cache dub packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.dub
+          key: dub-${{ hashFiles('dub.selections.json') }}
+      - name: Cache third-party build
+        uses: actions/cache@v4
+        with:
+          path: build
+          key: third-party-${{ hashFiles('third_party/CMakeLists.txt') }}
+      - name: Build
+        uses: actions/setup-dlang@main
+        with:
+          command: |
+            rdmd build.d
+            dub build --compiler=ldc2
+
+  unit-tests:
+    needs: build
+    runs-on: docker
+    container:
+      image: git.cathy64.cc/rad/vex:latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Cache dub packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.dub
+          key: dub-${{ hashFiles('dub.selections.json') }}
+      - name: Cache third-party build
+        uses: actions/cache@v4
+        with:
+          path: build
+          key: third-party-${{ hashFiles('third_party/CMakeLists.txt') }}
+      - name: Run tests
+        uses: actions/setup-dlang@main
+        with:
+          command: |
+            rdmd build.d
+            dub test --compiler=ldc2
