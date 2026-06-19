@@ -17,13 +17,20 @@ jobs:
         with:
           javascript: |
             const isReadme = (name) => /(^|\/)README(\.[^/]+)?$/i.test(name);
-            const allowed = (name) => name.startsWith('.forgejo/') || isReadme(name);
+            const isLicense = (name) => /(^|\/)LICENSE(\.[^/]+)?$/i.test(name);
+            const allowed = (name) => name.startsWith('.forgejo/') || isReadme(name) || isLicense(name);
             const files = await forgejo.get(`repos/${context.owner}/${context.repo}/pulls/${context.event.pull_request.number}/files`);
             const changed = files.filter(f => !allowed(f.filename)).map(f => f.filename);
             if (changed.length > 0) {
-              core.setFailed(`CI: PRs may only modify files inside .forgejo/ or README:\n${changed.join('\n')}`);
+              for (const f of changed) {
+                core.error('Not allowed in a kind/ci PR (only .forgejo/, README, LICENSE may change)', {
+                  file: f,
+                  title: 'source-guard',
+                });
+              }
+              core.setFailed(`source-guard: ${changed.length} disallowed file(s) changed`);
             } else {
-              core.info('All changes are within .forgejo/ or README.');
+              core.info('No stray changes');
             }
   build:
     if: "!contains(forgejo.event.pull_request.labels.*.name, 'kind/ci')"
