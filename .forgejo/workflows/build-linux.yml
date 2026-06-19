@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build
-          key: third-party-${{ hashFiles('third_party/CMakeLists.txt') }}
+          key: third-party-${{ hashFiles('third_party/CMakeLists.txt') }}-linux
       - name: Build
         uses: actions/setup-dlang@main
         with:
@@ -46,7 +46,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build
-          key: third-party-${{ hashFiles('third_party/CMakeLists.txt') }}
+          key: third-party-${{ hashFiles('third_party/CMakeLists.txt') }}-linux
       - name: Run tests
         uses: actions/setup-dlang@main
         with:
