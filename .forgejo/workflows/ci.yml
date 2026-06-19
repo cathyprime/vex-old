@@ -7,7 +7,7 @@ on:
 
 jobs:
   source-guard:
-    if: startsWith(github.event.pull_request.title, 'CI:')
+    if: contains(forgejo.event.pull_request.labels.*.name, 'kind/ci')
     runs-on: docker
     container:
       image: git.cathy64.cc/rad/build-base
@@ -19,12 +19,12 @@ jobs:
             const files = await forgejo.get(`repos/${context.owner}/${context.repo}/pulls/${context.event.pull_request.number}/files`);
             const changed = files.filter(f => !f.filename.startsWith('.forgejo/')).map(f => f.filename);
             if (changed.length > 0) {
-              core.setFailed(`CI: PRs may only modify files inside .forgejo/:\n${changed.join('\n')}`);
+              core.setFailed(`kind/ci PRs may only modify files inside .forgejo/:\n${changed.join('\n')}`);
             } else {
-              core.info('All changes are within .forgejo/.');
+              core.info('No changes outside of .forgejo/ directory');
             }
   build:
-    if: "!startsWith(github.event.pull_request.title, 'CI:')"
+    if: "!contains(forgejo.event.pull_request.labels.*.name, 'kind/ci')"
     runs-on: docker
     container:
       image: git.cathy64.cc/rad/vex:latest
@@ -49,7 +49,7 @@ jobs:
             dub build --compiler=ldc2
 
   unit-tests:
-    if: "!startsWith(github.event.pull_request.title, 'CI:')"
+    if: "!contains(forgejo.event.pull_request.labels.*.name, 'kind/ci')"
     needs: build
     runs-on: docker
     container:
@@ -75,7 +75,7 @@ jobs:
             dub test --compiler=ldc2
 
   lint:
-    if: forgejo.event_name == 'pull_request' && !startsWith(github.event.pull_request.title, 'CI:')
+    if: forgejo.event_name == 'pull_request' && !contains(forgejo.event.pull_request.labels.*.name, 'kind/ci')
     needs: build
     runs-on: docker
     container:
