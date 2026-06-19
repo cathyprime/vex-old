@@ -2,12 +2,9 @@
 
 A text editor written in [D](https://dlang.org/), built using [SDL3](https://www.libsdl.org/)
 
-## Status
-
-| Target  | Build |
-|---------|-------|
-| Linux   | ![Linux build](https://git.cathy64.cc/cathy64_t/vex/actions/workflows/build-linux.yml/badge.svg?branch=main&label=Linux%20build) |
-| Windows | _planned_ |
+[![](https://git.cathy64.cc/cathy64_t/vex/actions/workflows/build-linux.yml/badge.svg?branch=main&preset=build&label=Linux+Build)](https://git.cathy64.cc/cathy64_t/vex/actions?workflow=build-linux.yml)
+[![](https://git.cathy64.cc/cathy64_t/vex/actions/workflows/build-windows.yml/badge.svg?branch=main&preset=build&label=Windows+Build)](https://git.cathy64.cc/cathy64_t/vex/actions?workflow=build-windows.yml)
+[![](https://git.cathy64.cc/cathy64_t/vex/actions/workflows/build-macos.yml/badge.svg?branch=main&preset=build&label=MacOS+Build)](https://git.cathy64.cc/cathy64_t/vex/actions?workflow=build-macos.yml)
 
 ## Requirements
 
@@ -19,28 +16,6 @@ A text editor written in [D](https://dlang.org/), built using [SDL3](https://www
 
 The third-party build fetches and statically links **SDL3** (release 3.4.4) via CMake
 `FetchContent`, so no system SDL is required.
-
-## Building
-
-```sh
-dub build
-```
-
-The resulting executable is written to `build/`.
-
-## Running
-
-```sh
-./build/vex
-```
-
-## Testing
-
-```sh
-dub test
-```
-
-Unit tests are powered by [dtest](https://git.cathy64.cc/cathy64_t/dtest)
 
 ## License
 
