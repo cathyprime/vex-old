@@ -1,6 +1,6 @@
 name "vex"
 authors "cathy64_t"
-license "MIT"
+license "AGPL-3.0"
 targetType "executable"
 sourcePaths "source"
 targetPath "build"
