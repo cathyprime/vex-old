@@ -5,7 +5,7 @@ const Writer = union(enum) {
     term: std.Io.Terminal,
     writer: *std.Io.Writer,
 
-    fn set_color(self: *Writer, color: std.Io.Terminal.Color) void {
+    fn setColor(self: *Writer, color: std.Io.Terminal.Color) void {
         switch (self.*) {
             .writer => {},
             .term => |t| t.setColor(color) catch {},
@@ -31,7 +31,7 @@ var g_io: ?std.Io = null;
 var writer: ?Writer = null;
 var mutex: std.Io.Mutex = .init;
 
-fn push_level(comptime level: std.log.Level) void {
+fn pushLevel(comptime level: std.log.Level) void {
     if (writer == null) return;
     const prefix = switch (level) {
         .err   => .{ "[error]", Color.red     },
@@ -40,9 +40,9 @@ fn push_level(comptime level: std.log.Level) void {
         .debug => .{ "[debug]", Color.magenta },
     };
 
-    writer.?.set_color(prefix[1]);
+    writer.?.setColor(prefix[1]);
     writer.?.print("{s}", .{ prefix[0] });
-    writer.?.set_color(.reset);
+    writer.?.setColor(.reset);
 }
 
 pub fn init(io: ?std.Io, w: anytype) void {
@@ -50,11 +50,11 @@ pub fn init(io: ?std.Io, w: anytype) void {
         g_io = i;
     }
     const X = @TypeOf(w);
-    if (comptime compatible_struct(std.Io.Terminal, X)) {
-        writer = .{ .term = coerce_struct(std.Io.Terminal, w) };
+    if (comptime compatibleStruct(std.Io.Terminal, X)) {
+        writer = .{ .term = coerceStruct(std.Io.Terminal, w) };
         return;
     }
-    if (comptime compatible_struct(*std.Io.Writer, X)) {
+    if (comptime compatibleStruct(*std.Io.Writer, X)) {
         writer = .{ .writer = w };
         return;
     }
@@ -67,7 +67,7 @@ pub fn logger(comptime level: std.log.Level, comptime scope: @EnumLiteral(), com
     defer mutex.unlock(g_io.?);
 
     if (writer == null) return;
-    logger_impl(level, scope, fmt, args) catch {};
+    loggerImpl(level, scope, fmt, args) catch {};
 }
 
 pub fn flush() void {
@@ -75,9 +75,9 @@ pub fn flush() void {
     writer.?.flush();
 }
 
-fn logger_impl(comptime level: std.log.Level, comptime scope: @EnumLiteral(), comptime fmt: []const u8, args: anytype) !void {
+fn loggerImpl(comptime level: std.log.Level, comptime scope: @EnumLiteral(), comptime fmt: []const u8, args: anytype) !void {
     if (writer == null) return;
-    push_level(level);
+    pushLevel(level);
 
     if (scope != .default) {
         writer.?.print("(" ++ @tagName(scope) ++ ")", .{});
@@ -93,7 +93,7 @@ fn logger_impl(comptime level: std.log.Level, comptime scope: @EnumLiteral(), co
     }
 }
 
-fn compatible_struct(comptime T: type, comptime X: type) bool {
+fn compatibleStruct(comptime T: type, comptime X: type) bool {
     if (X == T) return true;
 
     const t_info = @typeInfo(T);
@@ -106,7 +106,7 @@ fn compatible_struct(comptime T: type, comptime X: type) bool {
     return true;
 }
 
-fn coerce_struct(comptime T: type, got: anytype) T {
+fn coerceStruct(comptime T: type, got: anytype) T {
     if (@TypeOf(got) == T) return got;
     var result: T = undefined;
     inline for (@typeInfo(T).@"struct".fields) |field| {

@@ -2,10 +2,10 @@ const std = @import("std");
 const sdl = @import("sdl");
 const Context = @import("context.zig").Context;
 const build_mode = @import("builtin").mode;
-const log_utils = @import("log_utils.zig");
+const log = @import("logger.zig");
+const callbacks = @import("callbacks.zig");
 
 const Io = std.Io;
-const sdl_log = std.log.scoped(.sdl);
 
 var g_ctx: Context = .{};
 
@@ -15,15 +15,15 @@ pub const std_options: std.Options = .{
         .ReleaseSafe, .ReleaseFast, .ReleaseSmall => .warn,
     },
     .log_scope_levels = &.{
-        .{ .scope = .sdl, .level = .debug },
+        .{ .scope = .sdl, .level = .info },
     },
-    .logFn = log_utils.logger,
+    .logFn = log.logger,
 };
 
 pub fn main(init: std.process.Init) u8 {
     var buffer: [1024]u8 = undefined;
     var w: std.Io.File.Writer = .init(.stdout(), init.io, &buffer);
-    defer log_utils.flush();
+    defer log.flush();
 
     const mode = std.Io.Terminal.Mode.detect(
         init.io, .stdout(),
@@ -31,7 +31,7 @@ pub fn main(init: std.process.Init) u8 {
         if (init.environ_map.get("CLICOLOR_FORCE")) |v| v.len > 0 else false,
     ) catch .no_color;
 
-    log_utils.init(init.io, .{
+    log.init(init.io, .{
         .writer = &w.interface,
         .mode = mode,
     });
@@ -42,64 +42,61 @@ pub fn main(init: std.process.Init) u8 {
 fn SDL_callback(argc: c_int, argv: [*c][*c]u8) callconv(.c) c_int {
     return sdl.EnterAppMainCallbacks(
         argc, argv,
-        start, tick, on_event, stop
+        start, tick, onEvent, deinit
     );
 }
 
-inline fn ctx_from(appstate: ?*anyopaque) *Context {
+inline fn ctxFrom(appstate: ?*anyopaque) *Context {
     return @ptrCast(@alignCast(appstate.?));
+}
+
+inline fn shouldAppStop(keep_running: bool) sdl.AppResult {
+    return if (keep_running) sdl.APP_CONTINUE else sdl.APP_SUCCESS;
 }
 
 fn start(appstate: ?*?*anyopaque, argc: c_int, argv: ?[*]?[*]u8) callconv(.c) sdl.AppResult {
     _ = argc;
     _ = argv;
-    sdl_log.debug("entering start()", .{});
-    sdl_log.info("entering start()", .{});
-    sdl_log.warn("entering start()", .{});
-    sdl_log.err("entering start()", .{});
 
     appstate.?.* = &g_ctx;
-    const ctx = ctx_from(appstate.?.*);
+    const ctx = ctxFrom(appstate.?.*);
 
-    if (!sdl.Init(sdl.INIT_VIDEO)) {
-        sdl_log.err("sdl error: {s}", .{ sdl.GetError() });
-        return sdl.APP_FAILURE;
-    }
+    const keep_running = callbacks.init(ctx)
+        catch return sdl.APP_FAILURE;
 
-    var window: ?*sdl.Window = null;
-    var renderer: ?*sdl.Renderer = null;
-    if (!sdl.CreateWindowAndRenderer("vex", 1280, 720, sdl.WINDOW_RESIZABLE, &window, &renderer)) {
-        sdl_log.err("sdl error: {s}", .{ sdl.GetError() });
-        return sdl.APP_FAILURE;
-    }
-    ctx.window = window.?;
-    ctx.renderer = renderer.?;
-
-    return sdl.APP_CONTINUE;
+    return shouldAppStop(keep_running);
 }
 
 fn tick(appstate: ?*anyopaque) callconv(.c) sdl.AppResult {
-    sdl_log.debug("entering tick()", .{});
-    const ctx = ctx_from(appstate);
-    if (ctx.count < 5) {
-        // ctx.writer.writeAll("HAIA from tick\n") catch return sdl.APP_FAILURE;
-        ctx.count += 1;
-    } else return sdl.APP_SUCCESS;
-    return sdl.APP_CONTINUE;
+    const ctx = ctxFrom(appstate);
+
+    const keep_running = callbacks.tick(ctx)
+        catch return sdl.APP_FAILURE;
+
+    return shouldAppStop(keep_running);
 }
 
-fn on_event(appstate: ?*anyopaque, event: ?*sdl.Event) callconv(.c) sdl.AppResult {
-    sdl_log.debug("entering on_event()", .{});
-    const ctx = ctx_from(appstate);
-    _ = ctx;
-    if (event) |e| {
-        if (e.type == sdl.EVENT_QUIT) return sdl.APP_SUCCESS;
+fn onEvent(appstate: ?*anyopaque, event: ?*sdl.Event) callconv(.c) sdl.AppResult {
+    const ctx = ctxFrom(appstate);
+
+    if (event == null)
+        return sdl.APP_CONTINUE;
+
+    const keep_running = callbacks.onEvent(ctx, event.?)
+        catch return sdl.APP_FAILURE;
+
+    return shouldAppStop(keep_running);
+}
+
+fn deinit(appstate: ?*anyopaque, result: sdl.AppResult) callconv(.c) void {
+    callbacks.deinit(ctxFrom(appstate), result);
+
+    const ctx = ctxFrom(appstate);
+    const allocator = ctx.allocator;
+    allocator.destroy(ctx);
+
+    switch (dbg_alloc.deinit()) {
+        .ok   => std.log.info("no leaks detected :)", .{}),
+        .leak => std.log.err("some memory has leaked", .{}),
     }
-    return sdl.APP_CONTINUE;
-}
-
-fn stop(appstate: ?*anyopaque, result: sdl.AppResult) callconv(.c) void {
-    sdl_log.debug("entering stop()", .{});
-    _ = appstate;
-    _ = result;
 }
