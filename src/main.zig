@@ -1,13 +1,18 @@
 const std = @import("std");
 const sdl = @import("sdl");
-const Context = @import("context.zig").Context;
-const build_mode = @import("builtin").mode;
 const log = @import("logger.zig");
 const callbacks = @import("callbacks.zig");
 
+const Context = @import("context.zig").Context;
+const build_mode = @import("builtin").mode;
+
 const Io = std.Io;
 
-var g_ctx: Context = .{};
+var backing_allocator: union(enum) {
+    debug: std.heap.DebugAllocator(.{}),
+    release: void,
+} = if (build_mode == .Debug or build_mode == .ReleaseSafe) .{ .debug = .init }
+    else .release;
 
 pub const std_options: std.Options = .{
     .log_level = switch (build_mode) {
@@ -58,8 +63,13 @@ fn start(appstate: ?*?*anyopaque, argc: c_int, argv: ?[*]?[*]u8) callconv(.c) sd
     _ = argc;
     _ = argv;
 
-    appstate.?.* = &g_ctx;
-    const ctx = ctxFrom(appstate.?.*);
+    const allocator = switch (backing_allocator) {
+        .debug   => |*dbg_alloc| dbg_alloc.allocator(),
+        .release => std.heap.smp_allocator,
+    };
+    const ctx = allocator.create(Context) catch return sdl.APP_FAILURE;
+    ctx.* = .{ .allocator = allocator };
+    appstate.?.* = ctx;
 
     const keep_running = callbacks.init(ctx)
         catch return sdl.APP_FAILURE;
@@ -79,11 +89,10 @@ fn tick(appstate: ?*anyopaque) callconv(.c) sdl.AppResult {
 fn onEvent(appstate: ?*anyopaque, event: ?*sdl.Event) callconv(.c) sdl.AppResult {
     const ctx = ctxFrom(appstate);
 
-    if (event == null)
-        return sdl.APP_CONTINUE;
-
-    const keep_running = callbacks.onEvent(ctx, event.?)
-        catch return sdl.APP_FAILURE;
+    const keep_running = if (event) |ev|
+        callbacks.onEvent(ctx, ev)
+            catch return sdl.APP_FAILURE
+        else true;
 
     return shouldAppStop(keep_running);
 }
@@ -95,8 +104,11 @@ fn deinit(appstate: ?*anyopaque, result: sdl.AppResult) callconv(.c) void {
     const allocator = ctx.allocator;
     allocator.destroy(ctx);
 
-    switch (dbg_alloc.deinit()) {
-        .ok   => std.log.info("no leaks detected :)", .{}),
-        .leak => std.log.err("some memory has leaked", .{}),
+    switch (backing_allocator) {
+        .release => {},
+        .debug   => |*dbg_alloc| switch (dbg_alloc.deinit()) {
+            .ok   => std.log.info("no leaks detected :)", .{}),
+            .leak => std.log.err("some memory has leaked", .{}),
+        },
     }
 }

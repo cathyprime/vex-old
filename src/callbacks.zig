@@ -15,18 +15,14 @@ inline fn check(ok: bool) error{Failed}!void {
 }
 
 pub fn init(ctx: *Context) !bool {
-    log.info("init", .{});
+    log.debug("init", .{});
     try check(sdl.Init(sdl.INIT_VIDEO));
 
-    var window: ?*sdl.Window = null;
-    var renderer: ?*sdl.Renderer = null;
     try check(sdl.CreateWindowAndRenderer(
         "vex", 1280, 720,
         sdl.WINDOW_RESIZABLE,
-        &window, &renderer
+        &ctx.window, &ctx.renderer
     ));
-    ctx.window = window.?;
-    ctx.renderer = renderer.?;
 
     return true;
 }
@@ -47,7 +43,8 @@ pub fn onEvent(ctx: *Context, event: *sdl.Event) !bool {
 }
 
 pub fn deinit(ctx: *Context, result: sdl.AppResult) void {
-    log.info("deinit", .{});
-    _ = ctx;
     _ = result;
+    log.debug("deinit", .{});
+    if (ctx.window) |w| sdl.DestroyWindow(w);
+    if (ctx.renderer) |r| sdl.DestroyRenderer(r);
 }

@@ -2,6 +2,7 @@ const std = @import("std");
 const sdl = @import("sdl");
 
 pub const Context = struct {
-    window: *sdl.Window = undefined,
-    renderer: *sdl.Renderer = undefined,
+    allocator: std.mem.Allocator,
+    window: ?*sdl.Window = null,
+    renderer: ?*sdl.Renderer = null,
 };
