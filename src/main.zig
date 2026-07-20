@@ -8,11 +8,16 @@ const build_mode = @import("builtin").mode;
 
 const Io = std.Io;
 
-var backing_allocator: union(enum) {
-    debug: std.heap.DebugAllocator(.{}),
-    release: void,
-} = if (build_mode == .Debug or build_mode == .ReleaseSafe) .{ .debug = .init }
-    else .release;
+const use_debug_allocator = switch (build_mode) {
+    .Debug, .ReleaseSafe => true,
+    .ReleaseSmall, .ReleaseFast => false,
+};
+
+const DebugAlloc = if (use_debug_allocator) std.heap.DebugAllocator(.{})
+    else void;
+
+var backing_allocator: DebugAlloc = if (use_debug_allocator) .init
+    else undefined;
 
 pub const std_options: std.Options = .{
     .log_level = switch (build_mode) {
@@ -63,10 +68,9 @@ fn start(appstate: ?*?*anyopaque, argc: c_int, argv: ?[*]?[*]u8) callconv(.c) sd
     _ = argc;
     _ = argv;
 
-    const allocator = switch (backing_allocator) {
-        .debug   => |*dbg_alloc| dbg_alloc.allocator(),
-        .release => std.heap.smp_allocator,
-    };
+    const allocator = if (use_debug_allocator) backing_allocator.allocator()
+        else std.heap.smp_allocator;
+
     const ctx = allocator.create(Context) catch return sdl.APP_FAILURE;
     ctx.* = .{ .allocator = allocator };
     appstate.?.* = ctx;
@@ -104,11 +108,8 @@ fn deinit(appstate: ?*anyopaque, result: sdl.AppResult) callconv(.c) void {
     const allocator = ctx.allocator;
     allocator.destroy(ctx);
 
-    switch (backing_allocator) {
-        .release => {},
-        .debug   => |*dbg_alloc| switch (dbg_alloc.deinit()) {
-            .ok   => std.log.info("no leaks detected :)", .{}),
-            .leak => std.log.err("some memory has leaked", .{}),
-        },
-    }
+    if (use_debug_allocator) switch (backing_allocator.deinit()) {
+        .ok   => std.log.info("no leaks detected :)", .{}),
+        .leak => std.log.err("some memory has leaked", .{}),
+    };
 }
