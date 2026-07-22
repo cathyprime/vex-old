@@ -1,2 +1,3 @@
-build
-vendor
+.zig-cache/*
+zig-out/*
+.cmake/*
