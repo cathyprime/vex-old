@@ -4,7 +4,13 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
-    const sdl = @import("sdl.zig").prepare(b);
+    const ci = b.option(bool, "run-ci", "Forward cmake/native build output instead of the progress display") orelse false;
+    if (ci) {
+        b.verbose = true;
+        b.verbose_cc = true;
+    }
+
+    const sdl = @import("sdl.zig").prepare(b, ci);
 
     const wf = b.addWriteFiles();
     const sdl_h = wf.add("sdl.h",

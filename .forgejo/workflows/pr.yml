@@ -8,63 +8,38 @@ jobs:
     if: "!contains(forgejo.event.pull_request.labels.*.name, 'kind/ci')"
     runs-on: docker
     container:
-      image: git.cathy64.cc/rad/vex:latest
+      image: git.cathy64.cc/rad/vex:2026.0723
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Cache dub packages
-        uses: actions/cache@v4
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
         with:
-          path: ~/.dub
-          key: dub-${{ hashFiles('dub.selections.json') }}
-      - name: Cache third-party build
-        uses: actions/cache@v4
+          path: .cmake
+          key: sdl-linux-${{ hashFiles('vendor/sdl/include/SDL3/SDL_version.h', 'sdl.zig', 'tools/cmake.zig') }}
+      - uses: actions/cache@v4
         with:
-          path: build
-          key: third-party-${{ hashFiles('third_party/CMakeLists.txt') }}-linux
+          path: .zig-cache
+          key: zig-linux-${{ hashFiles('build.zig', 'build.zig.zon') }}
       - name: Build
-        uses: actions/setup-dlang@main
-        with:
-          command: |
-            rdmd build.d
-            dub build --compiler=ldc2
+        run: zig build --summary all -Drun-ci
 
   unit-tests:
     if: "!contains(forgejo.event.pull_request.labels.*.name, 'kind/ci')"
     needs: build
     runs-on: docker
     container:
-      image: git.cathy64.cc/rad/vex:latest
+      image: git.cathy64.cc/rad/vex:2026.0723
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Cache dub packages
-        uses: actions/cache@v4
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
         with:
-          path: ~/.dub
-          key: dub-${{ hashFiles('dub.selections.json') }}
-      - name: Cache third-party build
-        uses: actions/cache@v4
+          path: .cmake
+          key: sdl-linux-${{ hashFiles('vendor/sdl/include/SDL3/SDL_version.h', 'sdl.zig', 'tools/cmake.zig') }}
+      - uses: actions/cache@v4
         with:
-          path: build
-          key: third-party-${{ hashFiles('third_party/CMakeLists.txt') }}-linux
+          path: .zig-cache
+          key: zig-linux-${{ hashFiles('build.zig', 'build.zig.zon') }}
       - name: Run tests
-        uses: actions/setup-dlang@main
-        with:
-          command: |
-            rdmd build.d
-            dub test --compiler=ldc2
+        run: zig build test --summary all -Drun-ci
 
-  lint:
-    if: "!contains(forgejo.event.pull_request.labels.*.name, 'kind/ci')"
-    needs: build
-    runs-on: docker
-    container:
-      image: git.cathy64.cc/rad/vex:latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Lint
-        uses: actions/setup-dlang@main
-        with:
-          command: dscanner --config dscanner.ini --styleCheck source
+  # lint:
+  #   TODO: re-enable once a Zig lint/format step is decided (e.g. zig fmt --check)

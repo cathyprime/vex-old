@@ -9,7 +9,7 @@ pub const Sdl = struct {
 const source_dir = "vendor/sdl";
 const build_dir = ".cmake/sdl";
 
-pub fn prepare(b: *std.Build) Sdl {
+pub fn prepare(b: *std.Build, ci: bool) Sdl {
     const step = cmake.Cmake(.{
         .name = "cmake build SDL3",
         .build_dir = build_dir,
@@ -25,7 +25,7 @@ pub fn prepare(b: *std.Build) Sdl {
             "-DSDL_TEST_LIBRARY=OFF",
         },
         .build_argv = &.{ "cmake", "--build", build_dir, "--parallel" },
-    }).create(b);
+    }).create(b, ci);
 
     return .{
         .lib = step.lazyPath(),

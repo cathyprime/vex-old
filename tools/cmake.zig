@@ -13,10 +13,11 @@ pub fn Cmake(comptime opts: Options) type {
     return struct {
         step: std.Build.Step,
         output: std.Build.GeneratedFile,
+        ci: bool,
 
         const Self = @This();
 
-        pub fn create(b: *std.Build) *Self {
+        pub fn create(b: *std.Build, ci: bool) *Self {
             const self = b.allocator.create(Self) catch @panic("OOM");
             self.* = .{
                 .step = std.Build.Step.init(.{
@@ -26,6 +27,7 @@ pub fn Cmake(comptime opts: Options) type {
                     .makeFn = make,
                 }),
                 .output = .{ .step = &self.step },
+                .ci = ci,
             };
             return self;
         }
@@ -52,10 +54,10 @@ pub fn Cmake(comptime opts: Options) type {
             options.progress_node.setEstimatedTotalItems(if (need_configure) 2 else 1);
 
             if (need_configure) {
-                try run(step, options, opts.configure_argv, "configure");
+                try run(step, options, opts.configure_argv, "configure", self.ci);
             }
 
-            try run(step, options, opts.build_argv, "build");
+            try run(step, options, opts.build_argv, "build", self.ci);
 
             self.output.path = b.pathFromRoot(artifact_path);
         }
@@ -65,14 +67,15 @@ pub fn Cmake(comptime opts: Options) type {
             options: std.Build.Step.MakeOptions,
             argv: []const []const u8,
             label: []const u8,
+            ci: bool,
         ) !void {
             const b = step.owner;
             const io = b.graph.io;
 
             var child = std.process.spawn(io, .{
                 .argv = argv,
-                .stdout = .pipe,
-                .stderr = .ignore,
+                .stdout = if (ci) .inherit else .pipe,
+                .stderr = if (ci) .inherit else .ignore,
             }) catch |err| return step.fail(
                 "unable to spawn '{s}': {s}",
                 .{ argv[0], @errorName(err) },
