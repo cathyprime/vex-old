@@ -55,6 +55,17 @@ pub fn build(b: *std.Build) void {
         }
     });
 
+    const dep_optimize: std.builtin.OptimizeMode = .ReleaseFast;
+    const freetype_dep = b.dependency("freetype", .{
+        .target = target,
+        .optimize = dep_optimize,
+        .@"enable-libpng" = true,
+    });
+    const harfbuzz_dep = b.dependency("harfbuzz", .{
+        .target = target,
+        .optimize = dep_optimize,
+    });
+
     const exe = b.addExecutable(.{
         .name = "vex",
         .root_module = b.createModule(.{
@@ -63,12 +74,16 @@ pub fn build(b: *std.Build) void {
             .optimize = optimize,
             .link_libc = true,
             .imports = &.{
-                .{ .name = "sdl", .module = sdl_mod }
+                .{ .name = "sdl", .module = sdl_mod },
+                .{ .name = "freetype", .module = freetype_dep.module("freetype") },
+                .{ .name = "harfbuzz", .module = harfbuzz_dep.module("harfbuzz") },
             },
         }),
     });
     exe.root_module.addObjectFile(sdl.lib);
     exe.root_module.addIncludePath(sdl.include);
+    exe.root_module.linkLibrary(freetype_dep.artifact("freetype"));
+    exe.root_module.linkLibrary(harfbuzz_dep.artifact("harfbuzz"));
 
     b.installArtifact(exe);
 
