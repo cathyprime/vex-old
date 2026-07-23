@@ -4,13 +4,17 @@
     .fingerprint = 0x2eaed9ef9dd94f45, // Changing this has security and trust implications.
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
+        .freetype = .{
+            .path = "vendor/aycb/freetype",
+        },
+        .harfbuzz = .{
+            .path = "vendor/aycb/harfbuzz",
+        },
     },
     .paths = .{
         "build.zig",
         "build.zig.zon",
         "src",
-        // For example...
-        //"LICENSE",
-        //"README.md",
+        "vendor",
     },
 }
