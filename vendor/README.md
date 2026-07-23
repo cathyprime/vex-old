@@ -23,13 +23,35 @@ Third-party deps vendored as git subtrees (squashed) and built from source via
 - upstream `https://github.com/pnggroup/libpng.git`
 - tag `v1.6.58`
 
-# vendor/bzip2
-- upstream `https://gitlab.com/bzip2/bzip2.git`
-- tag `bzip2-1.0.8`
+## allyourcodebase packaging repos
 
-# vendor/brotli
-- upstream `https://github.com/google/brotli.git`
-- tag `v1.1.0`
+Zig `build.zig` packaging for the upstream sources above. Their `.zon` files are
+rewired to `.path` deps pointing at our vendored sources, so builds are offline.
+
+# vendor/aycb/zlib
+- upstream `https://github.com/allyourcodebase/zlib.git`
+- tag `1.3.2`
+
+# vendor/aycb/libpng
+- upstream `https://github.com/allyourcodebase/libpng.git`
+- ref `main`
+
+# vendor/aycb/freetype
+- upstream `https://github.com/allyourcodebase/freetype.git`
+- ref `main`
+
+# vendor/aycb/harfbuzz
+- upstream `https://github.com/allyourcodebase/harfbuzz.git`
+- ref `main`
+
+## Remotes (local only, for `subtree pull`)
+
+```bash
+git remote add aycb-zlib     https://github.com/allyourcodebase/zlib.git
+git remote add aycb-libpng   https://github.com/allyourcodebase/libpng.git
+git remote add aycb-freetype https://github.com/allyourcodebase/freetype.git
+git remote add aycb-harfbuzz https://github.com/allyourcodebase/harfbuzz.git
+```
 
 Add or update (always keep `--squash`):
 
