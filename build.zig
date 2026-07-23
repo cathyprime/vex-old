@@ -4,6 +4,8 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
+    @import("tools/clean.zig").addCleanStep(b);
+
     const ci = b.option(bool, "run-ci", "Forward cmake/native build output instead of the progress display") orelse false;
     if (ci) {
         b.verbose = true;
