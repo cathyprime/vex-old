@@ -73,6 +73,7 @@ pub fn build(b: *std.Build) void {
             .target = target,
             .optimize = optimize,
             .link_libc = true,
+            .strip = optimize != .Debug,
             .imports = &.{
                 .{ .name = "sdl", .module = sdl_mod },
                 .{ .name = "freetype", .module = freetype_dep.module("freetype") },
