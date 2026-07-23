@@ -9,7 +9,7 @@ Third-party deps vendored as git subtrees (squashed) and built from source via
 
 # vendor/harfbuzz
 - upstream `https://github.com/harfbuzz/harfbuzz.git`
-- tag `14.2.1`
+- tag `14.1.0`
 
 # vendor/freetype
 - upstream `https://gitlab.freedesktop.org/freetype/freetype.git`
@@ -17,11 +17,11 @@ Third-party deps vendored as git subtrees (squashed) and built from source via
 
 # vendor/zlib
 - upstream `https://github.com/madler/zlib.git`
-- tag `v1.3.1`
+- tag `v1.3.2`
 
 # vendor/libpng
 - upstream `https://github.com/pnggroup/libpng.git`
-- tag `v1.6.58`
+- tag `v1.6.57`
 
 ## allyourcodebase packaging repos
 
