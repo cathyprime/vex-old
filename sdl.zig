@@ -14,18 +14,17 @@ pub fn prepare(b: *std.Build, ci: bool) Sdl {
         .name = "cmake build SDL3",
         .build_dir = build_dir,
         .artifact = "libSDL3.a",
-        .configure_argv = &.{
-            "cmake", "-S", source_dir, "-B", build_dir,
-            "-DCMAKE_C_COMPILER=zig;cc",
-            "-DCMAKE_C_COMPILER_ID=Clang",
-            "-DCMAKE_C_COMPILER_WORKS=ON",
-            "-DCMAKE_BUILD_TYPE=Release",
-            "-DSDL_STATIC=ON",
-            "-DSDL_SHARED=OFF",
-            "-DSDL_TEST_LIBRARY=OFF",
-        },
-        .build_argv = &.{ "cmake", "--build", build_dir, "--parallel" },
-    }).create(b, ci);
+    })
+    .toolchainFile(b.path("tools/zig-toolchain.cmake"))
+    .configure(&.{
+        "cmake", "-S", source_dir, "-B", build_dir,
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DSDL_STATIC=ON",
+        "-DSDL_SHARED=OFF",
+        "-DSDL_TEST_LIBRARY=OFF",
+    })
+    .build(&.{ "cmake", "--build", build_dir, "--parallel" })
+    .create(b, ci);
 
     return .{
         .lib = step.lazyPath(),
