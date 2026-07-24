@@ -1,0 +1,23 @@
+.{
+    .name = .vex,
+    .version = "0.0.0",
+    .fingerprint = 0xe969ab1c4393f9b8, // Changing this has security and trust implications.
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .freetype = .{
+            .path = "vendor/aycb/freetype",
+        },
+        .harfbuzz = .{
+            .path = "vendor/aycb/harfbuzz",
+        },
+        .sdl = .{
+            .path = "vendor/aycb/sdl"
+        }
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+        "vendor",
+    },
+}

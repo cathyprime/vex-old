@@ -1,0 +1,31 @@
+.{
+    .name = .freetype,
+    .version = "2.14.3",
+    .fingerprint = 0xac2059b675967f0b,
+    .minimum_zig_version = "0.15.2",
+    .paths = .{
+        "LICENSE",
+        "Library.zig",
+        "build.zig",
+        "build.zig.zon",
+        "c.zig",
+        "computations.zig",
+        "errors.zig",
+        "face.zig",
+        "freetype-zig.h",
+        "main.zig",
+        "tag.zig",
+        "test.zig",
+    },
+    .dependencies = .{
+        .freetype = .{
+            .path = "../../freetype",
+        },
+        .libpng = .{
+            .path = "../libpng",
+        },
+        .zlib = .{
+            .path = "../zlib",
+        },
+    },
+}
