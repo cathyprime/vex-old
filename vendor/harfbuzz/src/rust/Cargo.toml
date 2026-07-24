@@ -4,11 +4,9 @@ edition = "2021"
 rust-version = "1.87.0"
 
 [dependencies]
-harfrust = { version = "0.8.3", optional = true }
-# harfrust = { git = "https://github.com/harfbuzz/harfrust", optional = true }
-read-fonts = "0.39.*"
 skrifa = { version = "0.*", optional = true }
-smallvec = "1.*"
+harfrust = { version = "0.5.*", optional = true }
+# harfrust = { git = "https://github.com/harfbuzz/harfrust", optional = true }
 
 [lib]
 name = "harfbuzz_rust"
@@ -16,12 +14,8 @@ path = "lib.rs"
 crate-type = ["staticlib"]
 
 [features]
-default = ["paint", "draw", "hb-allocator"]
 font = ["dep:skrifa"]
 shape = ["dep:harfrust"]
-paint = []
-draw = []
-hb-allocator = []
 
 [profile.release]
 strip = true

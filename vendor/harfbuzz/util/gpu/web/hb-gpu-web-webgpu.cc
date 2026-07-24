@@ -31,8 +31,6 @@
  * Uses demo_view for input/view (with HB_GPU_NO_GLFW).
  */
 
-#define HB_NO_PRAGMA_GCC_DIAGNOSTIC
-
 #include <emscripten.h>
 #include <emscripten/html5.h>
 #include <webgpu/webgpu.h>
@@ -62,7 +60,71 @@
 
 /* ---- WGSL demo shader ---- */
 
-#include "../demo-shader-wgsl.hh"
+static const char *wgsl_demo_shader = R"wgsl(
+struct Uniforms {
+  mvp: mat4x4f,
+  viewport: vec2f,
+  gamma: f32,
+  stem_darkening: f32,
+  foreground: vec4f,
+  debug: f32,
+};
+
+@group(0) @binding(0) var<uniform> u: Uniforms;
+@group(0) @binding(1) var<storage, read> hb_gpu_atlas: array<vec4<i32>>;
+
+struct VertexInput {
+  @location(0) position: vec2f,
+  @location(1) texcoord: vec2f,
+  @location(2) normal: vec2f,
+  @location(3) emPerPos: f32,
+  @location(4) glyphLoc: u32,
+};
+
+struct VertexOutput {
+  @builtin(position) clip_position: vec4f,
+  @location(0) texcoord: vec2f,
+  @location(1) @interpolate(flat) glyphLoc: u32,
+};
+
+@vertex fn vs_main (in: VertexInput) -> VertexOutput {
+  var pos = in.position;
+  var tc = in.texcoord;
+  let jac = vec4f (in.emPerPos, 0.0, 0.0, -in.emPerPos);
+  let result = hb_gpu_dilate (pos, tc, in.normal, jac, u.mvp, u.viewport);
+  pos = result[0];
+  tc = result[1];
+
+  var out: VertexOutput;
+  out.clip_position = u.mvp * vec4f (pos, 0.0, 1.0);
+  out.texcoord = tc;
+  out.glyphLoc = in.glyphLoc;
+  return out;
+}
+
+@fragment fn fs_main (in: VertexOutput) -> @location(0) vec4f {
+  var coverage = hb_gpu_render (in.texcoord, in.glyphLoc, &hb_gpu_atlas);
+
+  if (u.stem_darkening > 0.0) {
+    coverage = hb_gpu_darken (coverage,
+      dot (u.foreground.rgb, vec3f (1.0 / 3.0)),
+      1.0 / max (fwidth (in.texcoord).x, fwidth (in.texcoord).y));
+  }
+
+  if (u.gamma != 1.0) {
+    coverage = pow (coverage, u.gamma);
+  }
+
+  if (u.debug > 0.0) {
+    let counts = _hb_gpu_curve_counts (in.texcoord, in.glyphLoc, &hb_gpu_atlas);
+    let r = clamp (f32 (counts.x) / 8.0, 0.0, 1.0);
+    let g = clamp (f32 (counts.y) / 8.0, 0.0, 1.0);
+    return vec4f (r, g, coverage, max (max (r, g), coverage));
+  }
+
+  return vec4f (u.foreground.rgb, u.foreground.a * coverage);
+}
+)wgsl";
 
 
 /* ---- Uniform buffer layout (must match WGSL struct) ---- */
@@ -177,6 +239,8 @@ struct demo_renderer_webgpu_t : demo_renderer_t
   bool debug_mode = false;
   bool stem_mode = true;
 
+  bool set_srgb (bool enabled) override { return false; /* no sRGB framebuffer */ }
+
   void toggle_vsync (bool &vsync) override { /* always vsync in browser */ }
 
   void display (glyph_vertex_t *vertices, unsigned int count,
@@ -280,8 +344,6 @@ static hb_face_t *current_face;
 static hb_font_t *current_font;
 static char *current_text;
 static bool custom_text;
-static const char *arg_text = nullptr;
-static const char *arg_font = nullptr;
 
 
 /* ---- Buffer rebuild ---- */
@@ -289,10 +351,8 @@ static const char *arg_font = nullptr;
 static void
 rebuild_buffer (const char *text)
 {
-  /* strdup first -- text may alias current_text. */
-  char *new_text = strdup (text);
   free (current_text);
-  current_text = new_text;
+  current_text = strdup (text);
 
   demo_font_clear_cache (current_demo_font);
   atlas_clear_cb (&atlas);
@@ -347,7 +407,7 @@ web_load_font (const char *data, int len)
   current_font = font;
 
   demo_font_destroy (current_demo_font);
-  current_demo_font = demo_font_create (font, renderer->get_atlas (), false);
+  current_demo_font = demo_font_create (font, renderer->get_atlas ());
 
   rebuild_buffer (custom_text ? current_text : default_text_en);
   demo_font_print_stats (current_demo_font);
@@ -358,35 +418,6 @@ web_set_text (const char *utf8)
 {
   custom_text = true;
   rebuild_buffer (utf8);
-}
-
-EMSCRIPTEN_KEEPALIVE void
-web_set_variations (const char *settings)
-{
-  if (!current_font) return;
-
-  hb_variation_t vars[32];
-  unsigned n = 0;
-  const char *p = settings;
-  while (p && *p && n < (sizeof vars / sizeof vars[0]))
-  {
-    const char *end = strchr (p, ',');
-    int len = end ? (int) (end - p) : (int) strlen (p);
-    if (hb_variation_from_string (p, len, &vars[n]))
-      n++;
-    p = end ? end + 1 : nullptr;
-  }
-  hb_font_set_variations (current_font, vars, n);
-
-  rebuild_buffer (custom_text ? current_text : default_text_en);
-}
-
-EMSCRIPTEN_KEEPALIVE void
-web_set_palette (unsigned palette_index)
-{
-  if (!current_demo_font) return;
-  demo_font_set_palette (current_demo_font, palette_index);
-  rebuild_buffer (custom_text ? current_text : default_text_en);
 }
 
 EMSCRIPTEN_KEEPALIVE const char *
@@ -768,7 +799,7 @@ on_adapter (WGPURequestAdapterStatus status,
       window._webgpuError = true;
       var el = document.getElementById ('loading');
       if (el) {
-        el.style.display = "";
+        el.style.display = '';
         var html = 'WebGPU adapter not available.<br>' +
                  '<a href="https://github.com/gpuweb/gpuweb/wiki/Implementation-Status" ' +
                  'style="color:#88f">Browser support status</a>';
@@ -800,17 +831,11 @@ static void
 create_pipeline ()
 {
   std::string wgsl;
-  wgsl += hb_gpu_shader_source       (HB_GPU_SHADER_STAGE_VERTEX, HB_GPU_SHADER_LANG_WGSL);
+  wgsl += hb_gpu_shader_vertex_source (HB_GPU_SHADER_LANG_WGSL);
   wgsl += "\n";
-  wgsl += hb_gpu_draw_shader_source (HB_GPU_SHADER_STAGE_VERTEX, HB_GPU_SHADER_LANG_WGSL);
+  wgsl += hb_gpu_shader_fragment_source (HB_GPU_SHADER_LANG_WGSL);
   wgsl += "\n";
-  wgsl += hb_gpu_shader_source       (HB_GPU_SHADER_STAGE_FRAGMENT, HB_GPU_SHADER_LANG_WGSL);
-  wgsl += "\n";
-  wgsl += hb_gpu_draw_shader_source  (HB_GPU_SHADER_STAGE_FRAGMENT, HB_GPU_SHADER_LANG_WGSL);
-  wgsl += "\n";
-  wgsl += hb_gpu_paint_shader_source (HB_GPU_SHADER_STAGE_FRAGMENT, HB_GPU_SHADER_LANG_WGSL);
-  wgsl += "\n";
-  wgsl += demo_shader_wgsl;
+  wgsl += wgsl_demo_shader;
 
   WGPUShaderSourceWGSL wgslSrc = {};
   wgslSrc.chain.sType = WGPUSType_ShaderSourceWGSL;
@@ -957,19 +982,14 @@ init_demo ()
 				 NULL, NULL);
   current_face = hb_face_create (current_blob, 0);
   current_font = hb_font_create (current_face);
-  current_demo_font = demo_font_create (current_font, renderer->get_atlas (), false);
+  current_demo_font = demo_font_create (current_font, renderer->get_atlas ());
 
-  current_text = strdup (arg_text ? arg_text : default_text_combined);
-  if (arg_text)
-    custom_text = true;
+  current_text = strdup (default_text_combined);
 
   buffer = demo_buffer_create ();
   demo_point_t top_left = {0, 0};
   demo_buffer_move_to (buffer, &top_left);
-  /* Skip initial glyph upload if ?font= is pending.  Prevents
-   * wasting atlas capacity on the default font's glyphs. */
-  if (!arg_font)
-    demo_buffer_add_text (buffer, current_text, current_demo_font, 1);
+  demo_buffer_add_text (buffer, current_text, current_demo_font, 1);
 
   demo_font_print_stats (current_demo_font);
 
@@ -1003,30 +1023,14 @@ init_demo ()
 
   printf ("WebGPU demo initialized\n");
 
-  /* Signal JS that async init is complete so URL-param ?font=
-   * fetches can safely call _web_load_font. */
-  EM_ASM ({
-    if (typeof window._webDemoReady === 'function') window._webDemoReady ();
-  });
-
   /* Start render loop */
   emscripten_set_main_loop (main_loop_iter, 0, 0);
 }
 
 
 int
-main (int argc, char **argv)
+main ()
 {
-  /* argv is stack-allocated by Emscripten; main returns while
-   * init_demo runs async, so copy to heap to survive the unwind. */
-  for (int i = 1; i < argc; i++)
-  {
-    if (!strncmp (argv[i], "--text=", 7))
-      arg_text = strdup (argv[i] + 7);
-    else if (!strncmp (argv[i], "--font=", 7))
-      arg_font = strdup (argv[i] + 7);
-  }
-
   emscripten_get_canvas_element_size ("#canvas", &canvas_w, &canvas_h);
   double css_w_d, css_h_d;
   emscripten_get_element_css_size ("#canvas", &css_w_d, &css_h_d);
@@ -1042,7 +1046,7 @@ main (int argc, char **argv)
       window._webgpuError = true;
       var el = document.getElementById ('loading');
       if (el) {
-        el.style.display = "";
+        el.style.display = '';
         el.innerHTML = 'WebGPU is not available in this browser.<br>' +
           '<a href="index.html" style="color:#88f">Try the WebGL version</a>';
         el.style.font = '18px sans-serif';

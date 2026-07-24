@@ -1,5 +1,9 @@
 /*
  * Copyright (C) 2026  Behdad Esfahbod
+ * Copyright (C) 2017  Eric Lengyel
+ *
+ * Based on the Slug algorithm by Eric Lengyel:
+ * https://github.com/EricLengyel/Slug
  *
  *  This is part of HarfBuzz, a text shaping library.
  *
@@ -23,9 +27,7 @@
  */
 
 
-/* Shared fragment-shader helpers for the hb-gpu renderers.
- *
- * Requires Shader Model 5.0+.
+/* Requires Shader Model 5.0+.
  *
  * The caller must declare:
  *   StructuredBuffer<int4> hb_gpu_atlas : register(t0);
@@ -43,6 +45,8 @@ int4 hb_gpu_fetch (int offset)
 {
   return hb_gpu_atlas[offset];
 }
+
+
 uint _hb_gpu_calc_root_code (float y1, float y2, float y3)
 {
   uint i1 = asuint (y1) >> 31u;
@@ -154,7 +158,7 @@ int2 _hb_gpu_curve_counts (float2 renderCoord, uint glyphLoc_)
 
 
 /* Single-sample coverage in [0, 1]. */
-float _hb_gpu_slug_single (float2 renderCoord, float2 pixelsPerEm, uint glyphLoc_)
+float _hb_gpu_render_single (float2 renderCoord, float2 pixelsPerEm, uint glyphLoc_)
 {
 
   _hb_gpu_glyph_info gi = _hb_gpu_decode_glyph (renderCoord, glyphLoc_);
@@ -274,25 +278,24 @@ float _hb_gpu_slug_single (float2 renderCoord, float2 pixelsPerEm, uint glyphLoc
  * renderCoord:  em-space sample position
  * glyphLoc:     texel offset of glyph blob in atlas
  */
-/* The MSAA-aware implementation.  Caller supplies pixelsPerEm so
- * this function can be invoked from non-uniform control flow (for
- * example from a paint op-stream branch). */
-float _hb_gpu_slug (float2 renderCoord, float2 pixelsPerEm, uint glyphLoc_)
+float hb_gpu_render (float2 renderCoord, uint glyphLoc_)
 {
-  float c = _hb_gpu_slug_single (renderCoord, pixelsPerEm, glyphLoc_);
+  float2 emsPerPixel = fwidth (renderCoord);
+  float2 pixelsPerEm = 1.0 / emsPerPixel;
+
+  float c = _hb_gpu_render_single (renderCoord, pixelsPerEm, glyphLoc_);
 
 #ifndef HB_GPU_NO_MSAA
   float ppem = hb_gpu_ppem (renderCoord, glyphLoc_);
 
   if (ppem < 16.0)
   {
-    float2 emsPerPixel = 1.0 / pixelsPerEm;
     float2 d = emsPerPixel * (1.0 / 3.0);
     float msaa = 0.25 *
-      (_hb_gpu_slug_single (renderCoord + float2 (-d.x, -d.y), pixelsPerEm, glyphLoc_) +
-       _hb_gpu_slug_single (renderCoord + float2 ( d.x, -d.y), pixelsPerEm, glyphLoc_) +
-       _hb_gpu_slug_single (renderCoord + float2 (-d.x,  d.y), pixelsPerEm, glyphLoc_) +
-       _hb_gpu_slug_single (renderCoord + float2 ( d.x,  d.y), pixelsPerEm, glyphLoc_));
+      (_hb_gpu_render_single (renderCoord + float2 (-d.x, -d.y), pixelsPerEm, glyphLoc_) +
+       _hb_gpu_render_single (renderCoord + float2 ( d.x, -d.y), pixelsPerEm, glyphLoc_) +
+       _hb_gpu_render_single (renderCoord + float2 (-d.x,  d.y), pixelsPerEm, glyphLoc_) +
+       _hb_gpu_render_single (renderCoord + float2 ( d.x,  d.y), pixelsPerEm, glyphLoc_));
 
     c = lerp (c, msaa, smoothstep (16.0, 8.0, ppem));
   }
@@ -300,13 +303,14 @@ float _hb_gpu_slug (float2 renderCoord, float2 pixelsPerEm, uint glyphLoc_)
 
   return c;
 }
+
 /* Stem darkening for small sizes.
  *
- * coverage:    output of hb_gpu_draw
+ * coverage:    output of hb_gpu_render
  * brightness:  foreground brightness in [0, 1]
  * ppem:        pixels per em at this fragment
  */
-float hb_gpu_stem_darken (float coverage, float brightness, float ppem)
+float hb_gpu_darken (float coverage, float brightness, float ppem)
 {
   return pow (coverage,
 	      lerp (pow (2.0, brightness - 0.5), 1.0,

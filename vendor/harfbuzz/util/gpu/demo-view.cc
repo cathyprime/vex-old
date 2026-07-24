@@ -9,10 +9,6 @@
 
 #include "demo-view.h"
 
-/* Global: when set, LOGI is suppressed.  Set by hb-gpu's
- * --output-file path to keep stderr clean for scripted use. */
-int hb_gpu_demo_quiet = 0;
-
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #elif defined(_WIN32)
@@ -39,6 +35,7 @@ struct demo_view_t {
   bool debug;
   bool stem_darkening = true;
   double screen_angle; /* 2D screen-space rotation from pinch */
+  enum { GAMMA_SRGB, GAMMA_2_2, GAMMA_NONE } gamma_mode;
 
   /* Mouse handling */
   int buttons;
@@ -182,7 +179,7 @@ demo_view_apply_transform (demo_view_t *vu, float *mat, int width, int height)
   m4Translate (mat, vu->translate.x, vu->translate.y, 0);
 
   {
-    double d = hb_max (width, height);
+    double d = std::max (width, height);
     double znear = d / vu->perspective;
     double zfar = znear + d;
     double factor = znear / (2 * znear + d);
@@ -241,13 +238,31 @@ demo_view_toggle_vsync (demo_view_t *vu)
   LOGI ("Setting vsync %s.\n", vu->vsync ? "on" : "off");
 }
 
-/* Gamma 2.2 coverage correction: the exponent flips in dark mode
- * so thin strokes don't over-darken against the light-on-dark
- * contrast. */
 static void
-demo_view_update_gamma (demo_view_t *vu)
+demo_view_set_gamma_mode (demo_view_t *vu, int mode)
 {
-  vu->renderer->set_gamma (vu->dark_mode ? 1.f / 2.2f : 2.2f);
+  vu->renderer->set_srgb (false);
+
+  if (mode == demo_view_t::GAMMA_SRGB)
+  {
+    if (!vu->renderer->set_srgb (true))
+      mode = demo_view_t::GAMMA_2_2;
+  }
+
+  vu->gamma_mode = (decltype(vu->gamma_mode)) mode;
+  float gamma = mode == demo_view_t::GAMMA_2_2 ? (vu->dark_mode ? 1.f/2.2f : 2.2f) : 1.f;
+  vu->renderer->set_gamma (gamma);
+
+  const char *names[] = {"sRGB", "gamma 2.2", "none"};
+  LOGI ("Gamma correction: %s.\n", names[mode]);
+  vu->needs_redraw = true;
+}
+
+static void
+demo_view_cycle_gamma (demo_view_t *vu)
+{
+  int next = (vu->gamma_mode + 1) % 3;
+  demo_view_set_gamma_mode (vu, next);
 }
 
 #define LIGHT_FG 0.f, 0.f, 0.f, 1.f
@@ -270,7 +285,7 @@ demo_view_toggle_dark (demo_view_t *vu)
     vu->renderer->set_foreground (LIGHT_FG);
     vu->renderer->set_background (LIGHT_BG);
   }
-  demo_view_update_gamma (vu);
+  demo_view_set_gamma_mode (vu, vu->gamma_mode);
   vu->needs_redraw = true;
 }
 
@@ -369,14 +384,6 @@ demo_view_key_func (demo_view_t *vu, int key, int scancode, int action, int mods
   switch (key)
   {
     case GLFW_KEY_ESCAPE:
-#ifndef HB_GPU_NO_GLFW
-      if (vu->fullscreen)
-      {
-	demo_view_toggle_fullscreen (vu);
-	break;
-      }
-#endif
-      /* fallthrough */
     case GLFW_KEY_Q:
 #ifndef HB_GPU_NO_GLFW
       if (vu->window)
@@ -389,6 +396,9 @@ demo_view_key_func (demo_view_t *vu, int key, int scancode, int action, int mods
       break;
     case GLFW_KEY_SLASH:
       demo_view_print_help (vu);
+      break;
+    case GLFW_KEY_G:
+      demo_view_cycle_gamma (vu);
       break;
     case GLFW_KEY_B:
       demo_view_toggle_dark (vu);
@@ -705,6 +715,7 @@ demo_view_print_help (demo_view_t *vu)
   LOGI ("  Space                     Toggle animation\n");
   LOGI ("  f                         Toggle fullscreen\n");
   LOGI ("  b                         Toggle dark mode\n");
+  LOGI ("  g                         Cycle gamma (sRGB/2.2/none)\n");
   LOGI ("  s                         Toggle stem darkening\n");
   LOGI ("  d                         Toggle debug heatmap\n");
   LOGI ("  v                         Toggle vsync\n");
@@ -780,15 +791,9 @@ demo_view_display (demo_view_t *vu, demo_buffer_t *buffer)
     m4MultMatrix (mat, rot);
   }
 
-  demo_extents_t ink, logical;
-  demo_buffer_extents (buffer, &ink, &logical);
-  demo_extents_t extents = {
-    hb_min (ink.min_x, logical.min_x),
-    hb_min (ink.min_y, logical.min_y),
-    hb_max (ink.max_x, logical.max_x),
-    hb_max (ink.max_y, logical.max_y),
-  };
-  double content_scale = .9 * hb_min (width  / (extents.max_x - extents.min_x),
+  demo_extents_t extents;
+  demo_buffer_extents (buffer, NULL, &extents);
+  double content_scale = .9 * std::min (width  / (extents.max_x - extents.min_x),
 					height / (extents.max_y - extents.min_y));
   m4Scale (mat, content_scale, content_scale, 1);
   m4Translate (mat,
@@ -811,7 +816,7 @@ demo_view_setup (demo_view_t *vu)
   vu->renderer->setup ();
   vu->renderer->set_foreground (LIGHT_FG);
   vu->renderer->set_background (LIGHT_BG);
-  demo_view_update_gamma (vu);
+  demo_view_set_gamma_mode (vu, demo_view_t::GAMMA_SRGB);
   vu->stem_darkening = true;
   vu->renderer->set_stem_darkening (true);
 }

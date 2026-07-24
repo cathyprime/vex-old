@@ -51,12 +51,6 @@ acc_emit (hb_gpu_draw_t *g,
 	  double p2x, double p2y,
 	  double p3x, double p3y)
 {
-  if (unlikely (g->num_curves >= HB_GPU_DRAW_MAX_CURVES))
-  {
-    g->success = false;
-    return;
-  }
-
   hb_gpu_curve_t c = {p1x, p1y, p2x, p2y, p3x, p3y, contour_start};
   if (unlikely (!g->curves.push_or_fail (c)))
   {
@@ -271,39 +265,45 @@ struct hb_gpu_texel_t
   int16_t r, g, b, a;
 };
 
-static hb_position_t
-clamp_to_hb_position (double v)
+struct hb_gpu_blob_data_t
 {
-  return (hb_position_t) hb_clamp (v,
-				   (double) hb_int_min (hb_position_t),
-				   (double) hb_int_max (hb_position_t));
+  char *buf;
+  unsigned capacity;
+};
+
+static void
+_hb_gpu_blob_data_destroy (void *user_data)
+{
+  auto *bd = (hb_gpu_blob_data_t *) user_data;
+  hb_free (bd->buf);
+  hb_free (bd);
 }
 
-static inline int16_t
+static int16_t
 quantize (double v)
 {
   return (int16_t) round (v * HB_GPU_UNITS_PER_EM);
 }
 
-static inline int16_t
+static int16_t
 quantize_down (double v)
 {
   return (int16_t) floor (v * HB_GPU_UNITS_PER_EM);
 }
 
-static inline int16_t
+static int16_t
 quantize_up (double v)
 {
   return (int16_t) ceil (v * HB_GPU_UNITS_PER_EM);
 }
 
-static inline double
+static double
 dequantize (int16_t v)
 {
   return (double) v / HB_GPU_UNITS_PER_EM;
 }
 
-static inline bool
+static bool
 quantize_down_fits_i16 (double v)
 {
   double q = floor (v * HB_GPU_UNITS_PER_EM);
@@ -311,7 +311,7 @@ quantize_down_fits_i16 (double v)
 	 q <= INT16_MAX;
 }
 
-static inline bool
+static bool
 quantize_up_fits_i16 (double v)
 {
   double q = ceil (v * HB_GPU_UNITS_PER_EM);
@@ -319,7 +319,7 @@ quantize_up_fits_i16 (double v)
 	 q <= INT16_MAX;
 }
 
-static inline int16_t
+static int16_t
 encode_offset (unsigned offset)
 {
   return (int16_t) (offset - 32768u);
@@ -344,80 +344,26 @@ encode_curve_info (const hb_gpu_curve_t *c)
   return info;
 }
 
-static void
-_hb_gpu_draw_get_extents (hb_gpu_draw_t      *draw,
-			  hb_glyph_extents_t *extents)
-{
-  if (unlikely (!draw->success) ||
-      draw->num_curves == 0 ||
-      draw->ext_min_x == HUGE_VAL)
-  {
-    extents->x_bearing = 0;
-    extents->y_bearing = 0;
-    extents->width = 0;
-    extents->height = 0;
-    return;
-  }
-
-  double min_x = floor (draw->ext_min_x);
-  double min_y = floor (draw->ext_min_y);
-  double max_x = ceil  (draw->ext_max_x);
-  double max_y = ceil  (draw->ext_max_y);
-
-  if (unlikely (!std::isfinite (min_x) ||
-		!std::isfinite (min_y) ||
-		!std::isfinite (max_x) ||
-		!std::isfinite (max_y)))
-  {
-    extents->x_bearing = 0;
-    extents->y_bearing = 0;
-    extents->width = 0;
-    extents->height = 0;
-    return;
-  }
-
-  extents->x_bearing = clamp_to_hb_position (min_x);
-  extents->y_bearing = clamp_to_hb_position (max_y);
-  extents->width     = clamp_to_hb_position (max_x - min_x);
-  extents->height    = clamp_to_hb_position (min_y - max_y);
-}
-
-
 /**
  * hb_gpu_draw_encode:
  * @draw: a GPU shape encoder
- * @extents: (out) (nullable): where to store the computed glyph
- *           extents (in font units, Y-up).  Pass `NULL` if not
- *           needed.
  *
  * Encodes the accumulated outlines into a compact blob
  * suitable for GPU rendering.  The blob data is an array of
  * RGBA16I texels (8 bytes each) to be uploaded to a texture
  * buffer object.
  *
- * The returned blob owns its own copy of the data.  On success
- * @draw is auto-cleared so it can be reused for the next glyph;
- * user configuration (font scale) is preserved.
+ * The returned blob owns its own copy of the data.
  *
  * Return value: (transfer full):
- * An #hb_blob_t containing the encoded data, or `NULL` if encoding
- * failed (allocation failure or accumulation error).  When the
- * encoder accumulated no outline (e.g. the glyph has no ink, like a
- * space), returns the empty-blob singleton instead of `NULL`, so
- * callers can distinguish "nothing to render" (length 0) from a
- * real failure (`NULL`).
+ * An #hb_blob_t containing the encoded data, or
+ * `NULL` if encoding fails.
  *
  * Since: 14.0.0
  **/
 hb_blob_t *
-hb_gpu_draw_encode (hb_gpu_draw_t      *draw,
-                    hb_glyph_extents_t *extents)
+hb_gpu_draw_encode (hb_gpu_draw_t *draw)
 {
-  /* Capture computed extents before auto-clear wipes them. */
-  if (extents)
-    _hb_gpu_draw_get_extents (draw, extents);
-  HB_SCOPE_GUARD (hb_gpu_draw_clear (draw));
-
   if (unlikely (!draw->success))
     return nullptr;
 
@@ -579,13 +525,11 @@ hb_gpu_draw_encode (hb_gpu_draw_t      *draw,
     unsigned count = s.hband_curve_counts.arrayZ[b];
     s.hband_curves.as_array ().sub_array (off, count)
       .qsort ([infos] (const unsigned &a, const unsigned &b) {
-	auto av = infos[a].max_x, bv = infos[b].max_x;
-	return (av < bv) - (av > bv);
+	return infos[a].max_x > infos[b].max_x;
       });
     s.hband_curves_asc.as_array ().sub_array (off, count)
       .qsort ([infos] (const unsigned &a, const unsigned &b) {
-	auto av = infos[a].min_x, bv = infos[b].min_x;
-	return (av > bv) - (av < bv);
+	return infos[a].min_x < infos[b].min_x;
       });
   }
 
@@ -595,13 +539,11 @@ hb_gpu_draw_encode (hb_gpu_draw_t      *draw,
     unsigned count = s.vband_curve_counts.arrayZ[b];
     s.vband_curves.as_array ().sub_array (off, count)
       .qsort ([infos] (const unsigned &a, const unsigned &b) {
-	auto av = infos[a].max_y, bv = infos[b].max_y;
-	return (av < bv) - (av > bv);
+	return infos[a].max_y > infos[b].max_y;
       });
     s.vband_curves_asc.as_array ().sub_array (off, count)
       .qsort ([infos] (const unsigned &a, const unsigned &b) {
-	auto av = infos[a].min_y, bv = infos[b].min_y;
-	return (av > bv) - (av < bv);
+	return infos[a].min_y < infos[b].min_y;
       });
   }
 
@@ -665,13 +607,43 @@ hb_gpu_draw_encode (hb_gpu_draw_t      *draw,
 					   sizeof (hb_gpu_texel_t),
 					   &needed_bytes)))
     return nullptr;
+  hb_gpu_texel_t *buf = nullptr;
   unsigned buf_capacity = 0;
-  char *replaced_recycled_buf = nullptr;
-  char *buf_raw = hb_blob_t::recycle_acquire (draw->recycled_blob, needed_bytes,
-					&buf_capacity, &replaced_recycled_buf);
-  if (unlikely (!buf_raw))
-    return nullptr;
-  hb_gpu_texel_t *buf = (hb_gpu_texel_t *) (void *) buf_raw;
+
+  if (draw->recycled_blob &&
+      draw->recycled_blob->destroy == _hb_gpu_blob_data_destroy)
+  {
+    auto *bd = (hb_gpu_blob_data_t *) draw->recycled_blob->user_data;
+    if (bd->capacity >= needed_bytes)
+    {
+      buf = (hb_gpu_texel_t *) (void *) bd->buf;
+      buf_capacity = bd->capacity;
+    }
+    else
+    {
+      unsigned alloc_bytes = needed_bytes;
+      if (unlikely (hb_unsigned_add_overflows (needed_bytes,
+					       needed_bytes / 2,
+					       &alloc_bytes)))
+	alloc_bytes = needed_bytes;
+      char *new_buf = (char *) hb_realloc (bd->buf, alloc_bytes);
+      if (new_buf)
+      {
+	bd->buf = new_buf;
+	bd->capacity = alloc_bytes;
+	buf = (hb_gpu_texel_t *) (void *) new_buf;
+	buf_capacity = alloc_bytes;
+      }
+    }
+  }
+
+  if (!buf)
+  {
+    buf_capacity = needed_bytes;
+    buf = (hb_gpu_texel_t *) hb_malloc (needed_bytes);
+    if (unlikely (!buf))
+      return nullptr;
+  }
 
   unsigned curve_data_offset = header_len;
   if (unlikely (hb_unsigned_add_overflows (curve_data_offset,
@@ -680,10 +652,7 @@ hb_gpu_draw_encode (hb_gpu_draw_t      *draw,
 		hb_unsigned_add_overflows (curve_data_offset,
 					   total_curve_indices,
 					   &curve_data_offset)))
-  {
-    hb_blob_t::recycle_abort ((char *) buf, draw->recycled_blob);
     return nullptr;
-  }
 
   /* Pack header */
   buf[0].r = min_x_q;
@@ -697,10 +666,7 @@ hb_gpu_draw_encode (hb_gpu_draw_t      *draw,
 
   /* Pack curve data with shared endpoints */
   if (unlikely (!s.curve_texel_offset.resize (num_curves)))
-  {
-    hb_blob_t::recycle_abort ((char *) buf, draw->recycled_blob);
     return nullptr;
-  }
 
   unsigned texel = curve_data_offset;
 
@@ -838,10 +804,42 @@ hb_gpu_draw_encode (hb_gpu_draw_t      *draw,
     buf[hdr].a = vband_split;
   }
 
-  hb_blob_t *recycled = draw->recycled_blob;
-  draw->recycled_blob = nullptr;
-  return hb_blob_t::recycle_finalize ((char *) buf, buf_capacity, needed_bytes,
-				recycled, replaced_recycled_buf);
+  if (draw->recycled_blob)
+  {
+    hb_blob_t *blob = draw->recycled_blob;
+    draw->recycled_blob = nullptr;
+
+    if (blob->destroy == _hb_gpu_blob_data_destroy)
+    {
+      /* Our blob — update the closure's buf pointer (may have been realloc'd). */
+      auto *bd = (hb_gpu_blob_data_t *) blob->user_data;
+      bd->buf = (char *) buf;
+      bd->capacity = buf_capacity;
+      blob->data = (const char *) buf;
+      blob->length = needed_bytes;
+      return blob;
+    }
+
+    /* Foreign blob — can't reuse buffer, replace entirely. */
+    blob->replace_buffer ((const char *) buf, needed_bytes,
+			  HB_MEMORY_MODE_WRITABLE,
+			  buf, free);
+    return blob;
+  }
+
+  /* No recycled blob — create new one with closure. */
+  hb_gpu_blob_data_t *bd = (hb_gpu_blob_data_t *) hb_malloc (sizeof (*bd));
+  if (unlikely (!bd))
+  {
+    hb_free (buf);
+    return nullptr;
+  }
+  bd->buf = (char *) buf;
+  bd->capacity = buf_capacity;
+
+  return hb_blob_create ((const char *) buf, needed_bytes,
+			 HB_MEMORY_MODE_WRITABLE,
+			 bd, _hb_gpu_blob_data_destroy);
 }
 
 
@@ -892,12 +890,7 @@ hb_gpu_draw_reference (hb_gpu_draw_t *draw)
 void
 hb_gpu_draw_destroy (hb_gpu_draw_t *draw)
 {
-  if (!hb_object_should_destroy (draw))
-    return;
-
-  hb_blob_destroy (draw->recycled_blob);
-
-  hb_object_actually_destroy (draw);
+  if (!hb_object_destroy (draw)) return;
   hb_free (draw);
 }
 
@@ -938,7 +931,7 @@ hb_gpu_draw_set_user_data (hb_gpu_draw_t     *draw,
  * Since: 14.0.0
  **/
 void *
-hb_gpu_draw_get_user_data (const hb_gpu_draw_t     *draw,
+hb_gpu_draw_get_user_data (hb_gpu_draw_t     *draw,
 			     hb_user_data_key_t *key)
 {
   return hb_object_get_user_data (draw, key);
@@ -946,19 +939,18 @@ hb_gpu_draw_get_user_data (const hb_gpu_draw_t     *draw,
 
 /**
  * hb_gpu_draw_get_funcs:
- * @draw: a GPU draw context.
  *
- * Fetches the #hb_draw_funcs_t that feeds outline data into
- * @draw.  Pass @draw as the @draw_data argument when calling
- * the draw functions.
+ * Fetches the singleton #hb_draw_funcs_t that feeds outline data
+ * into an #hb_gpu_draw_t.  Pass the #hb_gpu_draw_t as the
+ * @draw_data argument when calling the draw functions.
  *
  * Return value: (transfer none):
  * The GPU draw functions
  *
- * Since: 14.2.0
+ * Since: 14.0.0
  **/
 hb_draw_funcs_t *
-hb_gpu_draw_get_funcs (const hb_gpu_draw_t *draw HB_UNUSED)
+hb_gpu_draw_get_funcs (void)
 {
   return static_gpu_draw_funcs.get_unconst ();
 }
@@ -985,89 +977,74 @@ hb_gpu_draw_set_scale (hb_gpu_draw_t *draw,
 }
 
 /**
- * hb_gpu_draw_get_scale:
- * @draw: a GPU shape encoder
- * @x_scale: (out): horizontal scale
- * @y_scale: (out): vertical scale
- *
- * Gets the font scale previously set via hb_gpu_draw_set_scale() or
- * hb_gpu_draw_glyph().
- *
- * Since: 14.2.0
- **/
-void
-hb_gpu_draw_get_scale (const hb_gpu_draw_t *draw,
-		       int                 *x_scale,
-		       int                 *y_scale)
-{
-  if (x_scale) *x_scale = draw->x_scale;
-  if (y_scale) *y_scale = draw->y_scale;
-}
-
-/**
- * hb_gpu_draw_glyph_or_fail:
+ * hb_gpu_draw_glyph:
  * @draw: a GPU shape encoder
  * @font: font to draw from
- * @glyph: glyph ID to draw
+ * @codepoint: glyph ID to draw
  *
- * Convenience to draw one glyph outline.  Equivalent to:
+ * Convenience wrapper that draws a single glyph outline into the
+ * encoder using hb_font_draw_glyph().  Also sets the font scale
+ * on the encoder.
  *
- * |[<!-- language="plain" -->
- * hb_gpu_draw_set_scale (draw, x_scale, y_scale);
- * hb_font_draw_glyph_or_fail (font, glyph,
- *   hb_gpu_draw_get_funcs (draw), draw);
- * ]|
- *
- * Return value: `true` if the glyph was drawn, `false` if the font
- * has no outlines for @glyph.
- *
- * Since: 14.2.0
+ * Since: 14.0.0
  **/
-hb_bool_t
-hb_gpu_draw_glyph_or_fail (hb_gpu_draw_t  *draw,
-			   hb_font_t      *font,
-			   hb_codepoint_t  glyph)
+void
+hb_gpu_draw_glyph (hb_gpu_draw_t *draw,
+			  hb_font_t      *font,
+			  hb_codepoint_t  codepoint)
 {
   int x_scale, y_scale;
   hb_font_get_scale (font, &x_scale, &y_scale);
   hb_gpu_draw_set_scale (draw, x_scale, y_scale);
 
-  return hb_font_draw_glyph_or_fail (font, glyph,
-				     hb_gpu_draw_get_funcs (draw),
-				     draw);
+  hb_font_draw_glyph (font, codepoint,
+		       hb_gpu_draw_get_funcs (),
+		       draw);
 }
 
 /**
- * hb_gpu_draw_glyph:
+ * hb_gpu_draw_get_extents:
  * @draw: a GPU shape encoder
- * @font: font to draw from
- * @glyph: glyph ID to draw
+ * @extents: (out): glyph extents
  *
- * Draws a single glyph outline into the encoder.  Equivalent to
- * hb_gpu_draw_glyph_or_fail() with the return value ignored.
+ * Fetches the extents of the accumulated outlines.
  *
  * Since: 14.0.0
  **/
 void
-hb_gpu_draw_glyph (hb_gpu_draw_t  *draw,
-		   hb_font_t      *font,
-		   hb_codepoint_t  glyph)
+hb_gpu_draw_get_extents (hb_gpu_draw_t     *draw,
+			   hb_glyph_extents_t *extents)
 {
-  hb_gpu_draw_glyph_or_fail (draw, font, glyph);
+  if (unlikely (!draw->success) ||
+      draw->num_curves == 0 ||
+      draw->ext_min_x == HUGE_VAL)
+  {
+    extents->x_bearing = 0;
+    extents->y_bearing = 0;
+    extents->width = 0;
+    extents->height = 0;
+    return;
+  }
+
+  extents->x_bearing = (hb_position_t) floor (draw->ext_min_x);
+  extents->y_bearing = (hb_position_t) ceil  (draw->ext_max_y);
+  extents->width     = (hb_position_t) ceil  (draw->ext_max_x) -
+		       (hb_position_t) floor (draw->ext_min_x);
+  extents->height    = (hb_position_t) floor (draw->ext_min_y) -
+		       (hb_position_t) ceil  (draw->ext_max_y);
 }
 
 /**
- * hb_gpu_draw_clear:
+ * hb_gpu_draw_reset:
  * @draw: a GPU shape encoder
  *
- * Discards accumulated outlines so @draw can be reused for another
- * encode.  User configuration (font scale) is preserved.  Call
- * hb_gpu_draw_reset() to also reset user configuration to defaults.
+ * Resets the encoder, discarding all accumulated outlines.
+ * The internal encode buffer is kept for reuse.
  *
- * Since: 14.2.0
+ * Since: 14.0.0
  **/
 void
-hb_gpu_draw_clear (hb_gpu_draw_t *draw)
+hb_gpu_draw_reset (hb_gpu_draw_t *draw)
 {
   draw->start_x = draw->start_y = 0;
   draw->current_x = draw->current_y = 0;
@@ -1080,23 +1057,6 @@ hb_gpu_draw_clear (hb_gpu_draw_t *draw)
   draw->ext_min_y =  HUGE_VAL;
   draw->ext_max_x = -HUGE_VAL;
   draw->ext_max_y = -HUGE_VAL;
-}
-
-/**
- * hb_gpu_draw_reset:
- * @draw: a GPU shape encoder
- *
- * Resets the encoder, discarding all accumulated outlines and
- * resetting user configuration to defaults.
- *
- * Since: 14.0.0
- **/
-void
-hb_gpu_draw_reset (hb_gpu_draw_t *draw)
-{
-  draw->x_scale = 0;
-  draw->y_scale = 0;
-  hb_gpu_draw_clear (draw);
 }
 
 /**
@@ -1117,64 +1077,9 @@ void
 hb_gpu_draw_recycle_blob (hb_gpu_draw_t *draw,
 			    hb_blob_t      *blob)
 {
-  hb_blob_t::recycle_stash (&draw->recycled_blob, blob);
-}
-
-
-#include "hb-gpu-draw-fragment-glsl.hh"
-#include "hb-gpu-draw-fragment-msl.hh"
-#include "hb-gpu-draw-fragment-wgsl.hh"
-#include "hb-gpu-draw-fragment-hlsl.hh"
-
-/**
- * hb_gpu_draw_shader_source:
- * @stage: pipeline stage (vertex or fragment)
- * @lang: shader language variant
- *
- * Returns the draw-renderer-specific shader source for the
- * specified stage and language.  The returned string is static
- * and must not be freed.
- *
- * This source assumes the shared helpers returned by
- * hb_gpu_shader_source() are concatenated ahead of it.  The
- * caller should assemble the full shader as
- * `#version`-directive + hb_gpu_shader_source() +
- * hb_gpu_draw_shader_source() + caller's `main()`.
- *
- * The vertex stage currently has no draw-specific helpers; this
- * function returns an empty string for that stage so the caller
- * can concatenate unconditionally.
- *
- * Return value: (transfer none):
- * A shader source string, or `NULL` if @stage or @lang is
- * unsupported.
- *
- * Since: 14.2.0
- **/
-const char *
-hb_gpu_draw_shader_source (hb_gpu_shader_stage_t stage,
-			   hb_gpu_shader_lang_t  lang)
-{
-  switch (stage) {
-  case HB_GPU_SHADER_STAGE_FRAGMENT:
-    switch (lang) {
-    case HB_GPU_SHADER_LANG_GLSL: return hb_gpu_draw_fragment_glsl;
-    case HB_GPU_SHADER_LANG_MSL:  return hb_gpu_draw_fragment_msl;
-    case HB_GPU_SHADER_LANG_WGSL: return hb_gpu_draw_fragment_wgsl;
-    case HB_GPU_SHADER_LANG_HLSL: return hb_gpu_draw_fragment_hlsl;
-    case HB_GPU_SHADER_LANG_INVALID:
-    default: return nullptr;
-    }
-  case HB_GPU_SHADER_STAGE_VERTEX:
-    switch (lang) {
-    case HB_GPU_SHADER_LANG_GLSL:
-    case HB_GPU_SHADER_LANG_MSL:
-    case HB_GPU_SHADER_LANG_WGSL:
-    case HB_GPU_SHADER_LANG_HLSL: return "";
-    case HB_GPU_SHADER_LANG_INVALID:
-    default: return nullptr;
-    }
-  default:
-    return nullptr;
-  }
+  hb_blob_destroy (draw->recycled_blob);
+  draw->recycled_blob = nullptr;
+  if (!blob || blob == hb_blob_get_empty ())
+    return;
+  draw->recycled_blob = blob;
 }
