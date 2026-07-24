@@ -1,0 +1,122 @@
+.{
+    .dbus = .{
+        .url = "https://gitlab.freedesktop.org/dbus/dbus/-/archive/dbus-{[v]s}/dbus-dbus-{[v]s}.tar.gz",
+        .version = "1.16.0",
+        .keep = .{"dbus"},
+    },
+    .x11 = .{
+        .url = "https://gitlab.freedesktop.org/xorg/lib/libx11/-/archive/libX11-{[v]s}/libx11-libX11-{[v]s}.tar.gz",
+        .version = "1.8.12",
+        .keep = .{"include"},
+    },
+    .egl = .{
+        .url = "https://github.com/KhronosGroup/EGL-Registry/archive/{[v]s}.tar.gz",
+        .version = "3ae2b7c48690d2ce13cc6db3db02dfc0572be65e",
+        .keep = .{"api"},
+    },
+    .wayland = .{
+        .url = "https://gitlab.freedesktop.org/wayland/wayland/-/archive/{[v]s}/wayland-{[v]s}.tar.gz",
+        .version = "736d12ac67c20c60dc406dc49bb06be878501f86",
+        .keep = .{ "src", "cursor", "egl" },
+    },
+    .xkbcommon = .{
+        .url = "https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-{[v]s}.tar.gz",
+        .version = "1.9.2",
+        .keep = .{"include"},
+    },
+    .xorgproto = .{
+        .url = "https://gitlab.freedesktop.org/xorg/proto/xorgproto/-/archive/xorgproto-{[v]s}/xorgproto-xorgproto-{[v]s}.tar.gz",
+        .version = "2024.1",
+        .keep = .{"include"},
+    },
+    .xext = .{
+        .url = "https://gitlab.freedesktop.org/xorg/lib/libxext/-/archive/libXext-{[v]s}/libxext-libXext-{[v]s}.tar.gz",
+        .version = "1.3.6",
+        .keep = .{"include"},
+    },
+    .ibus = .{
+        .url = "https://github.com/ibus/ibus/releases/download/{[v]s}/ibus-{[v]s}.tar.gz",
+        .version = "1.5.32",
+        .keep = .{"src"},
+    },
+    .usb = .{
+        .url = "https://github.com/libusb/libusb/archive/{[v]s}.tar.gz",
+        .version = "a61afe5f75d969c4561a1d0ad753aa23cee6329a",
+        .keep = .{"libusb"},
+    },
+    .xcursor = .{
+        .url = "https://gitlab.freedesktop.org/xorg/lib/libxcursor/-/archive/libXcursor-{[v]s}/libxcursor-libXcursor-{[v]s}.tar.gz",
+        .version = "1.2.3",
+        .keep = .{"include"},
+    },
+    .xi = .{
+        .url = "https://gitlab.freedesktop.org/xorg/lib/libxi/-/archive/libXi-{[v]s}/libxi-libXi-{[v]s}.tar.gz",
+        .version = "1.8.2",
+        .keep = .{"include"},
+    },
+    .xfixes = .{
+        .url = "https://gitlab.freedesktop.org/xorg/lib/libxfixes/-/archive/libXfixes-{[v]s}/libxfixes-libXfixes-{[v]s}.tar.gz",
+        .version = "6.0.1",
+        .keep = .{"include"},
+    },
+    .xrandr = .{
+        .url = "https://gitlab.freedesktop.org/xorg/lib/libxrandr/-/archive/libXrandr-{[v]s}/libxrandr-libXrandr-{[v]s}.tar.gz",
+        .version = "1.5.4",
+        .keep = .{"include"},
+    },
+    .xrender = .{
+        .url = "https://gitlab.freedesktop.org/xorg/lib/libxrender/-/archive/libXrender-{[v]s}/libxrender-libXrender-{[v]s}.tar.gz",
+        .version = "0.9.12",
+        .keep = .{"include"},
+    },
+    .decor = .{
+        .url = "https://gitlab.freedesktop.org/libdecor/libdecor/-/archive/{[v]s}/libdecor-{[v]s}.tar.gz",
+        .version = "0.2.3",
+        .keep = .{"src"},
+    },
+    .opengl = .{
+        .url = "https://github.com/KhronosGroup/OpenGL-Registry/archive/{[v]s}.tar.gz",
+        .version = "200cea4030cb49d3e40677379e6368a5f0e8c27b",
+        .keep = .{"api"},
+    },
+    .pipewire = .{
+        .url = "https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/{[v]s}/pipewire-{[v]s}.tar.gz",
+        .version = "1.4.3",
+        .keep = .{ "spa/include", "src" },
+    },
+    .pulseaudio = .{
+        .url = "https://github.com/Games-by-Mason/pulseaudio/archive/refs/tags/v{[v]s}.tar.gz",
+        .version = "16.2",
+        .keep = .{"src"},
+    },
+    .xscrnsaver = .{
+        .url = "https://gitlab.freedesktop.org/xorg/lib/libxscrnsaver/-/archive/libXScrnSaver-{[v]s}/libxscrnsaver-libXScrnSaver-{[v]s}.tar.gz",
+        .version = "1.2.4",
+        .keep = .{"include"},
+    },
+    .jack = .{
+        .url = "https://github.com/jackaudio/jack2/archive/refs/tags/{[v]s}.tar.gz",
+        .version = "jack2-control-api-relicense-nedko",
+        .keep = .{"common"},
+    },
+    .alsa = .{
+        .url = "https://github.com/alsa-project/alsa-lib/archive/refs/tags/v{[v]s}.tar.gz",
+        .version = "1.2.14",
+        .keep = .{"include"},
+    },
+    .sndio = .{
+        .url = "https://sndio.org/sndio-{[v]s}.tar.gz",
+        .version = "1.10.0",
+        .keep = .{"libsndio"},
+    },
+    .fribidi = .{
+        .url = "https://github.com/fribidi/fribidi/archive/refs/tags/v{[v]s}.tar.gz",
+        .version = "1.0.16",
+        .keep = .{"lib"},
+    },
+    .thai = .{
+        .url = "https://github.com/tlwg/libthai/archive/refs/tags/v{[v]s}.tar.gz",
+        .version = "0.1.30",
+        .keep = .{"include"},
+    },
+}

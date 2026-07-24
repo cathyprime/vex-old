@@ -83,8 +83,6 @@ pub fn build(b: *std.Build) void {
     });
     exe.root_module.addObjectFile(sdl.lib);
     exe.root_module.addIncludePath(sdl.include);
-    // Statically linking SDL3's archive loses the system libraries its CMake
-    // target would otherwise propagate, so link them here (see sdl3.pc "Libs").
     if (target.result.os.tag == .windows) {
         const sdl_system_libs = [_][]const u8{
             "kernel32", "user32",   "gdi32",    "winmm",
@@ -116,4 +114,21 @@ pub fn build(b: *std.Build) void {
     const run_exe_tests = b.addRunArtifact(exe_tests);
     const test_step = b.step("test", "Run tests");
     test_step.dependOn(&run_exe_tests.step);
+
+    const vendor_tool = b.addExecutable(.{
+        .name = "vendor_dep",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/vendor_dep.zig"),
+            .target = b.graph.host,
+        }),
+    });
+
+    const sdl_deps_step = b.step(
+        "sdl-deps",
+        "Re-vendor all SDL dependencies from tools/sdl_deps.zon",
+    );
+    const vendor_run = b.addRunArtifact(vendor_tool);
+    vendor_run.setCwd(b.path("."));
+    vendor_run.has_side_effects = true;
+    sdl_deps_step.dependOn(&vendor_run.step);
 }
