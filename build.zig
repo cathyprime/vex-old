@@ -12,7 +12,11 @@ pub fn build(b: *std.Build) void {
         b.verbose_cc = true;
     }
 
-    const sdl = @import("sdl.zig").prepare(b, ci);
+    const sdl_dep = b.dependency("sdl", .{
+        .target = target,
+        .optimize = optimize,
+    });
+    const sdl_include = b.path("vendor/sdl/include");
 
     const wf = b.addWriteFiles();
     const sdl_h = wf.add("sdl.h",
@@ -26,10 +30,10 @@ pub fn build(b: *std.Build) void {
     const translate_c = b.addTranslateC(.{
         .root_source_file = sdl_h,
         .target = target,
-        .optimize = optimize,
+        .optimize = .ReleaseFast,
         .link_libc = true,
     });
-    translate_c.addIncludePath(sdl.include);
+    translate_c.addIncludePath(sdl_include);
 
     const strip_tool = b.addExecutable(.{
         .name = "strip_sdl_prefix",
@@ -46,7 +50,7 @@ pub fn build(b: *std.Build) void {
     const sdl_mod = b.createModule(.{
         .root_source_file = sdl_stripped,
         .target = target,
-        .optimize = optimize,
+        .optimize = .ReleaseFast,
         .imports = &.{
             .{
                 .name = "sdl_c",
@@ -55,15 +59,14 @@ pub fn build(b: *std.Build) void {
         }
     });
 
-    const dep_optimize: std.builtin.OptimizeMode = .ReleaseFast;
     const freetype_dep = b.dependency("freetype", .{
         .target = target,
-        .optimize = dep_optimize,
+        .optimize = .ReleaseFast,
         .@"enable-libpng" = true,
     });
     const harfbuzz_dep = b.dependency("harfbuzz", .{
         .target = target,
-        .optimize = dep_optimize,
+        .optimize = .ReleaseFast,
     });
 
     const exe = b.addExecutable(.{
@@ -81,8 +84,7 @@ pub fn build(b: *std.Build) void {
             },
         }),
     });
-    exe.root_module.addObjectFile(sdl.lib);
-    exe.root_module.addIncludePath(sdl.include);
+    exe.root_module.linkLibrary(sdl_dep.artifact("SDL3"));
     if (target.result.os.tag == .windows) {
         const sdl_system_libs = [_][]const u8{
             "kernel32", "user32",   "gdi32",    "winmm",
