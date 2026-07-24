@@ -18,7 +18,7 @@ jobs:
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
     - name: Setup Ccache
-      uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
+      uses: hendrikmuhs/ccache-action@33522472633dbd32578e909b315f5ee43ba878ce # v1.2.22
       with:
         key: ${{ github.job }}-${{ runner.os }}-${{ runner.arch }}
     - name: Install Dependencies
@@ -39,7 +39,7 @@ jobs:
           zlib1g-dev \
           help2man
     - name: Setup Emscripten
-      uses: mymindstorm/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
+      uses: mymindstorm/setup-emsdk@6ab9eb1bda2574c4ddb79809fc9247783eaf9021 # v14
       with:
         version: latest
     - name: Setup Python
@@ -60,8 +60,6 @@ jobs:
         meson compile -Cbuild
     - name: Generate Documentation
       run: ninja -Cbuild harfbuzz-doc
-    - name: Run Doc Tests
-      run: meson test -Cbuild --print-errorlogs harfbuzz-doc-check
     - name: Build Web Demos
       run: |
         bash util/gpu/web/build.sh

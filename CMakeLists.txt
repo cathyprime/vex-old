@@ -24,10 +24,6 @@ Before that, remove the files created by this failed run with"
   rm -rf CMakeCache.txt CMakeFiles")
 endif ()
 
-# Add a .gitignore file to build directory (inspired by Meson)
-if (NOT ("${PROJECT_BINARY_DIR}" STREQUAL "${PROJECT_SOURCE_DIR}") AND NOT (EXISTS "${PROJECT_BINARY_DIR}/.gitignore"))
-  file(WRITE "${PROJECT_BINARY_DIR}/.gitignore" "*")
-endif ()
 
 ## HarfBuzz build configurations
 option(HB_HAVE_CAIRO "Enable cairo interop helpers" OFF)
@@ -245,13 +241,38 @@ set (subset_project_headers
      ${PROJECT_SOURCE_DIR}/src/hb-subset-serialize.h
 )
 set (raster_project_sources
+     ${PROJECT_SOURCE_DIR}/src/hb-zlib.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-zlib.hh
      ${PROJECT_SOURCE_DIR}/src/hb-raster.cc
      ${PROJECT_SOURCE_DIR}/src/hb-raster-image.cc
      ${PROJECT_SOURCE_DIR}/src/hb-raster-image.hh
-     ${PROJECT_SOURCE_DIR}/src/hb-raster.hh
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-utils.hh
      ${PROJECT_SOURCE_DIR}/src/hb-raster-draw.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-base.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-base.hh
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-defs.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-defs.hh
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-defs-scan.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-defs-scan.hh
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-gradient.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-gradient.hh
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-clip.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-clip.hh
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-bbox.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-bbox.hh
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-fill.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-fill.hh
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-context.hh
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-use.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-use.hh
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-render.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-color.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-color.hh
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-parse.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg-parse.hh
      ${PROJECT_SOURCE_DIR}/src/hb-raster-paint.cc
      ${PROJECT_SOURCE_DIR}/src/hb-raster-paint.hh
+     ${PROJECT_SOURCE_DIR}/src/hb-raster-svg.hh
      ${PROJECT_SOURCE_DIR}/src/hb-static.cc
 )
 set (raster_project_headers
@@ -261,13 +282,14 @@ set (vector_project_sources
      ${PROJECT_SOURCE_DIR}/src/hb-zlib.cc
      ${PROJECT_SOURCE_DIR}/src/hb-zlib.hh
      ${PROJECT_SOURCE_DIR}/src/hb-vector.cc
-     ${PROJECT_SOURCE_DIR}/src/hb-vector-draw.cc
-     ${PROJECT_SOURCE_DIR}/src/hb-vector-path.cc
-     ${PROJECT_SOURCE_DIR}/src/hb-vector-paint.cc
-     ${PROJECT_SOURCE_DIR}/src/hb-vector-paint-svg.cc
-     ${PROJECT_SOURCE_DIR}/src/hb-vector-paint-pdf.cc
-     ${PROJECT_SOURCE_DIR}/src/hb-vector-path.hh
-     ${PROJECT_SOURCE_DIR}/src/hb-vector-buf.hh
+     ${PROJECT_SOURCE_DIR}/src/hb-vector-svg-draw.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-vector-svg-path.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-vector-svg-paint.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-vector-svg-path.hh
+     ${PROJECT_SOURCE_DIR}/src/hb-vector-svg-subset.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-vector-svg-subset.hh
+     ${PROJECT_SOURCE_DIR}/src/hb-vector-svg-utils.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-vector-svg-utils.hh
      ${PROJECT_SOURCE_DIR}/src/hb-static.cc
 )
 set (vector_project_headers
@@ -276,8 +298,7 @@ set (vector_project_headers
 set (gpu_project_sources
      ${PROJECT_SOURCE_DIR}/src/hb-gpu.cc
      ${PROJECT_SOURCE_DIR}/src/hb-gpu-draw.cc
-     ${PROJECT_SOURCE_DIR}/src/hb-gpu-paint.cc
-     ${PROJECT_SOURCE_DIR}/src/hb-static.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-gpu-shaders.cc
 )
 set (gpu_project_headers
      ${PROJECT_SOURCE_DIR}/src/hb-gpu.h
@@ -304,7 +325,7 @@ if (HB_HAVE_FREETYPE AND NOT TARGET freetype)
 endif ()
 
 if (HB_HAVE_FREETYPE)
-  list(APPEND PC_REQUIRES_PRIV "freetype2 >= 20.0.14")
+  list(APPEND PC_REQUIRES_PRIV "freetype2 >= 12.0.6")
 endif ()
 
 if (HB_HAVE_GRAPHITE2)
@@ -357,8 +378,7 @@ if (HB_HAVE_ICU)
 
   list(APPEND project_headers ${PROJECT_SOURCE_DIR}/src/hb-icu.h)
 
-  get_target_property(ICU_UC_LIBRARY ICU::uc IMPORTED_LOCATION)
-  list(APPEND THIRD_PARTY_LIBS ${ICU_UC_LIBRARY})
+  list(APPEND THIRD_PARTY_LIBS ICU::uc)
 endif ()
 
 if (APPLE AND HB_HAVE_CORETEXT)
@@ -454,11 +474,13 @@ if (HB_BUILD_RASTER)
   endif ()
 endif ()
 
-if (HB_BUILD_VECTOR)
+if (HB_BUILD_RASTER OR HB_BUILD_VECTOR)
   find_package(ZLIB QUIET)
   if (ZLIB_FOUND)
     add_compile_definitions(HAVE_ZLIB=1)
+    list(APPEND HB_RASTER_THIRD_PARTY_LIBS ZLIB::ZLIB)
     list(APPEND HB_VECTOR_THIRD_PARTY_LIBS ZLIB::ZLIB)
+    list(APPEND PC_REQUIRES_PRIV_RASTER zlib)
     list(APPEND PC_REQUIRES_PRIV_VECTOR zlib)
   endif ()
 endif ()
@@ -1060,15 +1082,6 @@ if (HB_BUILD_UTILS)
         target_link_libraries(hb-gpu
             "-framework Metal" "-framework QuartzCore"
             "-framework Foundation" "-framework AppKit")
-      endif ()
-      if (WIN32)
-        find_library(D3D11_LIBRARY NAMES d3d11)
-        find_library(D3DCOMPILER_LIBRARY NAMES d3dcompiler)
-        target_sources(hb-gpu PRIVATE
-            ${PROJECT_SOURCE_DIR}/util/gpu/demo-renderer-d3d11.cc)
-        target_link_libraries(hb-gpu
-            "${D3D11_LIBRARY}"
-            "${D3DCOMPILER_LIBRARY}")
       endif ()
     endif ()
   endif ()

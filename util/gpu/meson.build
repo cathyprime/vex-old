@@ -21,24 +21,6 @@ gpu_demo_sources = files(
   'trackball.hh',
 )
 
-demo_shader_sources = [
-  [ 'demo-vertex.glsl',   'demo-vertex-glsl.hh' ],
-  [ 'demo-fragment.glsl', 'demo-fragment-glsl.hh' ],
-  [ 'demo-shader.msl',    'demo-shader-msl.hh'   ],
-  [ 'demo-shader.hlsl',   'demo-shader-hlsl.hh'  ],
-  [ 'demo-shader.wgsl',   'demo-shader-wgsl.hh'  ],
-]
-
-demo_shader_helper = find_program('../../src/gen-gpu-shader-artifacts.py')
-foreach p: demo_shader_sources
-  gpu_demo_sources += custom_target('@0@'.format(p.get(1)),
-    build_by_default: true,
-    input: p.get(0),
-    output: p.get(1),
-    command: [ demo_shader_helper, '@OUTPUT@',
-	       meson.current_source_dir(), '@INPUT@' ])
-endforeach
-
 if host_machine.system() == 'darwin'
   gpu_demo_sources += files(
     'demo-metal.mm',
@@ -64,6 +46,6 @@ if not gpu_demo_opt.disabled()
     metal_dep = disabler()
   endif
   d3d11_dep = meson.get_compiler('cpp').find_library('d3d11', required: false)
-  d3dcompiler_dep = meson.get_compiler('cpp').find_library('d3dcompiler', required: false)
+  d3dcompiler_dep = meson.get_compiler('cpp').find_library('d3dcompiler_47', required: false)
   have_gpu_demo_deps = glew_dep.found() and glfw_dep.found() and gl_dep.found()
 endif

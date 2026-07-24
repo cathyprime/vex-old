@@ -10,8 +10,6 @@
 #include <hb.h>
 #include <hb-gpu.h>
 
-#include "hb.hh"
-
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -33,15 +31,7 @@
 #endif
 
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-extern int hb_gpu_demo_quiet;
-#ifdef __cplusplus
-}
-#endif
-
-#define LOGI(...) ((void) (hb_gpu_demo_quiet ? 0 : fprintf (stderr, __VA_ARGS__)))
+#define LOGI(...) ((void) fprintf (stdout, __VA_ARGS__))
 #define LOGW(...) ((void) fprintf (stderr, __VA_ARGS__))
 #define LOGE(...) ((void) fprintf (stderr, __VA_ARGS__), abort ())
 
@@ -54,7 +44,7 @@ extern int hb_gpu_demo_quiet;
 	     __ii < 1; \
 	     (__ii++, \
 	      (__ee = glGetError()) && \
-	      (fprintf (stderr, "gl" #name " failed with error %d on line %d\n", __ee, __LINE__), abort (), 0))) \
+	      (fprintf (stderr, "gl" #name " failed with error %04X on line %d\n", __ee, __LINE__), abort (), 0))) \
 	  gl##name
 
 
@@ -107,10 +97,10 @@ demo_extents_add (demo_extents_t *extents, const demo_point_t *p)
     extents->min_y = extents->max_y = p->y;
     return;
   }
-  extents->min_x = hb_min (extents->min_x, p->x);
-  extents->min_y = hb_min (extents->min_y, p->y);
-  extents->max_x = hb_max (extents->max_x, p->x);
-  extents->max_y = hb_max (extents->max_y, p->y);
+  extents->min_x = std::min (extents->min_x, p->x);
+  extents->min_y = std::min (extents->min_y, p->y);
+  extents->max_x = std::max (extents->max_x, p->x);
+  extents->max_y = std::max (extents->max_y, p->y);
 }
 
 static inline void
@@ -122,10 +112,10 @@ demo_extents_extend (demo_extents_t *extents, const demo_extents_t *other)
     *extents = *other;
     return;
   }
-  extents->min_x = hb_min (extents->min_x, other->min_x);
-  extents->min_y = hb_min (extents->min_y, other->min_y);
-  extents->max_x = hb_max (extents->max_x, other->max_x);
-  extents->max_y = hb_max (extents->max_y, other->max_y);
+  extents->min_x = std::min (extents->min_x, other->min_x);
+  extents->min_y = std::min (extents->min_y, other->min_y);
+  extents->max_x = std::max (extents->max_x, other->max_x);
+  extents->max_y = std::max (extents->max_y, other->max_y);
 }
 
 
