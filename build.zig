@@ -14,7 +14,7 @@ pub fn build(b: *std.Build) void {
 
     const sdl_dep = b.dependency("sdl", .{
         .target = target,
-        .optimize = optimize,
+        .optimize = .ReleaseFast,
     });
     const sdl_include = b.path("vendor/sdl/include");
 
