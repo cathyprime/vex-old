@@ -15,7 +15,6 @@ pub fn prepare(b: *std.Build, ci: bool) Sdl {
         .build_dir = build_dir,
         .artifact = "libSDL3.a",
     })
-    .toolchainFile(b.path("tools/zig-toolchain.cmake"))
     .configure(&.{
         "cmake", "-S", source_dir, "-B", build_dir,
         "-DCMAKE_BUILD_TYPE=Release",

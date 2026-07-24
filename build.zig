@@ -83,6 +83,17 @@ pub fn build(b: *std.Build) void {
     });
     exe.root_module.addObjectFile(sdl.lib);
     exe.root_module.addIncludePath(sdl.include);
+    // Statically linking SDL3's archive loses the system libraries its CMake
+    // target would otherwise propagate, so link them here (see sdl3.pc "Libs").
+    if (target.result.os.tag == .windows) {
+        const sdl_system_libs = [_][]const u8{
+            "kernel32", "user32",   "gdi32",    "winmm",
+            "imm32",    "ole32",    "oleaut32", "version",
+            "uuid",     "advapi32", "setupapi", "shell32",
+            "dinput8",
+        };
+        for (sdl_system_libs) |lib| exe.root_module.linkSystemLibrary(lib, .{});
+    }
     exe.root_module.linkLibrary(freetype_dep.artifact("freetype"));
     exe.root_module.linkLibrary(harfbuzz_dep.artifact("harfbuzz"));
 

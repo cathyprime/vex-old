@@ -1,4 +1,14 @@
 const std = @import("std");
+const builtin = @import("builtin");
+
+const toolchain_contents =
+    \\set(CMAKE_C_COMPILER   zig cc)
+    \\set(CMAKE_CXX_COMPILER zig c++)
+    \\
+    \\set(CMAKE_C_COMPILER_ID   Clang)
+    \\set(CMAKE_CXX_COMPILER_ID Clang)
+    \\
+;
 
 pub const Meta = struct {
     name: []const u8,
@@ -11,7 +21,6 @@ pub const Builder = struct {
     meta: Meta,
     configure_argv: []const []const u8 = &.{},
     build_argv: []const []const u8 = &.{},
-    toolchain: ?std.Build.LazyPath = null,
 
     pub fn configure(self: Builder, argv: []const []const u8) Builder {
         var b = self;
@@ -25,13 +34,9 @@ pub const Builder = struct {
         return b;
     }
 
-    pub fn toolchainFile(self: Builder, path: std.Build.LazyPath) Builder {
-        var b = self;
-        b.toolchain = path;
-        return b;
-    }
-
     pub fn create(self: Builder, b: *std.Build, ci: bool) *Step {
+        const wf = b.addWriteFiles();
+        const toolchain = wf.add("zig-toolchain.cmake", toolchain_contents);
         const step = b.allocator.create(Step) catch @panic("OOM");
         step.* = .{
             .step = std.Build.Step.init(.{
@@ -45,9 +50,9 @@ pub const Builder = struct {
             .meta = self.meta,
             .configure_argv = b.allocator.dupe([]const u8, self.configure_argv) catch @panic("OOM"),
             .build_argv = b.allocator.dupe([]const u8, self.build_argv) catch @panic("OOM"),
-            .toolchain = self.toolchain,
+            .toolchain = toolchain,
         };
-        if (self.toolchain) |tc| tc.addStepDependencies(&step.step);
+        toolchain.addStepDependencies(&step.step);
         return step;
     }
 };
@@ -63,7 +68,7 @@ pub const Step = struct {
     meta: Meta,
     configure_argv: []const []const u8,
     build_argv: []const []const u8,
-    toolchain: ?std.Build.LazyPath,
+    toolchain: std.Build.LazyPath,
 
     pub fn lazyPath(self: *Step) std.Build.LazyPath {
         return .{ .generated = .{ .file = &self.output } };
@@ -87,15 +92,18 @@ pub const Step = struct {
         options.progress_node.setEstimatedTotalItems(if (need_configure) 2 else 1);
 
         if (need_configure) {
-            var argv = self.configure_argv;
-            if (self.toolchain) |tc| {
-                const path = tc.getPath2(b, step);
-                const flag = b.fmt("-DCMAKE_TOOLCHAIN_FILE={s}", .{path});
-                const list = b.allocator.alloc([]const u8, argv.len + 1) catch @panic("OOM");
-                @memcpy(list[0..argv.len], argv);
-                list[argv.len] = flag;
-                argv = list;
-            }
+            const path = self.toolchain.getPath2(b, step);
+            const abs = b.build_root.join(b.allocator, &.{path}) catch @panic("OOM");
+            const flag = b.fmt("-DCMAKE_TOOLCHAIN_FILE={s}", .{abs});
+
+            const extra: []const []const u8 = if (builtin.os.tag == .windows)
+                &.{ flag, "-G", "Ninja" }
+            else
+                &.{flag};
+
+            const argv = b.allocator.alloc([]const u8, self.configure_argv.len + extra.len) catch @panic("OOM");
+            @memcpy(argv[0..self.configure_argv.len], self.configure_argv);
+            @memcpy(argv[self.configure_argv.len..], extra);
             try run(step, options, argv, "configure", self.ci);
         }
 
