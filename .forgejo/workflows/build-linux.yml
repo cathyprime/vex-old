@@ -8,7 +8,7 @@ jobs:
   build:
     runs-on: docker
     container:
-      image: git.cathy64.cc/rad/vex:2026.0723
+      image: git.cathy64.cc/rad/vex:2026.0724
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -25,7 +25,7 @@ jobs:
   unit-tests:
     runs-on: docker
     container:
-      image: git.cathy64.cc/rad/vex:2026.0723
+      image: git.cathy64.cc/rad/vex:2026.0724
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4

@@ -8,7 +8,7 @@ jobs:
     if: "!contains(forgejo.event.pull_request.labels.*.name, 'kind/ci')"
     runs-on: docker
     container:
-      image: git.cathy64.cc/rad/vex:2026.0723
+      image: git.cathy64.cc/rad/vex:2026.0724
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -26,7 +26,7 @@ jobs:
     if: "!contains(forgejo.event.pull_request.labels.*.name, 'kind/ci')"
     runs-on: docker
     container:
-      image: git.cathy64.cc/rad/vex:2026.0723
+      image: git.cathy64.cc/rad/vex:2026.0724
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
