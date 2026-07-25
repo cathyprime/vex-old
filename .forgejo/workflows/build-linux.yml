@@ -13,10 +13,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
         with:
-          path: .cmake
-          key: sdl-linux-${{ hashFiles('vendor/sdl/include/SDL3/SDL_version.h', 'sdl.zig', 'tools/cmake.zig') }}
-      - uses: actions/cache@v4
-        with:
           path: .zig-cache
           key: zig-linux-${{ hashFiles('build.zig', 'build.zig.zon') }}
       - name: Build
@@ -28,10 +24,6 @@ jobs:
       image: git.cathy64.cc/rad/vex:2026.0724
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        with:
-          path: .cmake
-          key: sdl-linux-${{ hashFiles('vendor/sdl/include/SDL3/SDL_version.h', 'sdl.zig', 'tools/cmake.zig') }}
       - uses: actions/cache@v4
         with:
           path: .zig-cache
