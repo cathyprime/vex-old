@@ -44,8 +44,10 @@ pub fn build(b: *std.Build) void {
     });
     const strip_run = b.addRunArtifact(strip_tool);
     strip_run.addFileArg(translate_c.getOutput());
+    strip_run.addArg("--output");
     const sdl_stripped = strip_run.addOutputFileArg("sdl.zig");
-    strip_run.addArg("sdl_c");
+    strip_run.addArg("--import-name=sdl_c");
+    strip_run.addArg("--prefix=SDL_");
 
     const sdl_mod = b.createModule(.{
         .root_source_file = sdl_stripped,
