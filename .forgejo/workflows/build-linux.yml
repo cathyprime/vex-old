@@ -10,12 +10,21 @@ jobs:
     container:
       image: git.cathy64.cc/rad/vex:2026.0724
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - name: checkout
+        uses: actions/checkout@v4
+      - name: vendor hash
+        id: vh
+        run: echo "hash=$(git rev-parse HEAD:vendor)" >> "$FORGEJO_OUTPUT"
+      - name: .zig-cache setup
+        uses: actions/cache@v4
         with:
           path: .zig-cache
-          key: zig-linux-${{ hashFiles('build.zig', 'build.zig.zon') }}
-      - name: Build
+          key: zig-${{ hashFiles('build.zig', 'build.zig.zon') }}-${{ steps.vh.outputs.hash }}-${{ hashFiles('src/**/*.zig') }}
+          restore-keys: |
+            zig-${{ hashFiles('build.zig', 'build.zig.zon') }}-${{ steps.vh.outputs.hash }}
+            zig-${{ hashFiles('build.zig', 'build.zig.zon') }}
+            zig-
+      - name: build
         run: zig build --summary all -Drun-ci
 
   unit-tests:
@@ -23,10 +32,19 @@ jobs:
     container:
       image: git.cathy64.cc/rad/vex:2026.0724
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - name: checkout
+        uses: actions/checkout@v4
+      - name: Vendor hash
+        id: vh
+        run: echo "hash=$(git rev-parse HEAD:vendor)" >> "$FORGEJO_OUTPUT"
+      - name: .zig-cache setup
+        uses: actions/cache@v4
         with:
           path: .zig-cache
-          key: zig-test-linux-${{ hashFiles('build.zig', 'build.zig.zon') }}
+          key: zig-test-${{ hashFiles('build.zig', 'build.zig.zon') }}-${{ steps.vh.outputs.hash }}-${{ hashFiles('src/**/*.zig') }}
+          restore-keys: |
+            zig-test-${{ hashFiles('build.zig', 'build.zig.zon') }}-${{ steps.vh.outputs.hash }}
+            zig-test-${{ hashFiles('build.zig', 'build.zig.zon') }}
+            zig-test-
       - name: Run tests
         run: zig build test --summary all -Drun-ci
