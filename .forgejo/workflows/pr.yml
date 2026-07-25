@@ -14,7 +14,9 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: .zig-cache
-          key: zig-linux-${{ hashFiles('build.zig', 'build.zig.zon') }}
+          key: zig-linux-${{ forgejo.run_id }}
+          restore-keys: |
+            zig-linux-
       - name: Build
         run: zig build --summary all -Drun-ci
 
@@ -28,7 +30,9 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: .zig-cache
-          key: zig-test-linux-${{ hashFiles('build.zig', 'build.zig.zon') }}
+          key: zig-test-linux-${{ forgejo.run_id }}
+          restore-keys: |
+            zig-test-linux-
       - name: Run tests
         run: zig build test --summary all -Drun-ci
 
