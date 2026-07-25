@@ -10,12 +10,13 @@ jobs:
     container:
       image: git.cathy64.cc/rad/vex:2026.0724
     steps:
-      - uses: actions/checkout@v4
+      - name: checkout
+        uses: actions/checkout@v4
       - name: Vendor hash
         id: vh
         run: echo "hash=$(git rev-parse HEAD:vendor)" >> "$FORGEJO_OUTPUT"
-      - uses: actions/cache@v4
-
+      - name: .zig-cache setup
+        uses: actions/cache@v4
         with:
           path: .zig-cache
           key: zig-${{ hashFiles('build.zig', 'build.zig.zon') }}-${{ steps.vh.outputs.hash }}-${{ hashFiles('src/**/*.zig') }}
@@ -32,11 +33,13 @@ jobs:
     container:
       image: git.cathy64.cc/rad/vex:2026.0724
     steps:
-      - uses: actions/checkout@v4
+      - name: checkout
+        uses: actions/checkout@v4
       - name: Vendor hash
         id: vh
         run: echo "hash=$(git rev-parse HEAD:vendor)" >> "$FORGEJO_OUTPUT"
-      - uses: actions/cache@v4
+      - name: .zig-cache setup
+        uses: actions/cache@v4
         with:
           path: .zig-cache
           key: zig-test-${{ hashFiles('build.zig', 'build.zig.zon') }}-${{ steps.vh.outputs.hash }}-${{ hashFiles('src/**/*.zig') }}
