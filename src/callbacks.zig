@@ -5,13 +5,7 @@ const sdl = @import("sdl");
 const Context = @import("context.zig").Context;
 const log = std.log.scoped(.sdl);
 
-const iosevka = "/usr/share/fonts/TTF/Iosevka-Regular.ttc";
-
-const text = [_][]const u8 { "This is line 1", "This is line 2" };
-
-inline fn writeSDLError() void {
-    log.err("{s}", .{ sdl.GetError() });
-}
+const iosevka = @import("font").path;
 
 const Init = error {
     sdl, freetype
@@ -19,13 +13,18 @@ const Init = error {
 
 inline fn sdl_check(ok: bool) Init!void {
     if (!ok) {
-        writeSDLError();
+        log.err("{s}", .{ sdl.GetError() });
         return Init.sdl;
     }
 }
 
 inline fn ft_check(code: c_int) Init!void {
     if (code != 0) {
+        const msg: []const u8 = if (ft.Error_String(code)) |msg|
+            std.mem.span(msg)
+            else "unknown error";
+
+        log.err("{d}: {s}", .{ code, msg });
         return Init.freetype;
     }
 }
@@ -110,10 +109,7 @@ pub fn tick(ctx: *Context) !bool {
                 const tex: *sdl.Texture = sdl.CreateTexture(
                     ctx.renderer, sdl.PIXELFORMAT_RGBA32,
                     sdl.TEXTUREACCESS_STATIC, to_cint(w), to_cint(h)
-                ) orelse {
-                    writeSDLError();
-                    return Init.sdl;
-                };
+                ) orelse try sdl_check(false);
                 defer sdl.DestroyTexture(tex);
 
                 try sdl_check(sdl.SetTextureBlendMode(tex, sdl.BLENDMODE_BLEND));

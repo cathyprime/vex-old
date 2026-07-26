@@ -5,6 +5,8 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
+    const font_options = @import("tools/font.zig").addFontOptions(b);
+
     @import("tools/clean.zig").addCleanStep(b);
     @import("tools/vendor.zig").addVendorTool(b);
 
@@ -78,6 +80,7 @@ pub fn build(b: *std.Build) void {
                 .{ .name = "sdl",      .module = sdl_mod },
                 .{ .name = "freetype", .module = freetype_mod },
                 .{ .name = "harfbuzz", .module = harfbuzz_dep.module("harfbuzz") },
+                .{ .name = "font",     .module = font_options },
             },
         }),
     });
