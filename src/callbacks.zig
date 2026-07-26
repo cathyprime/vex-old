@@ -66,17 +66,28 @@ pub fn tick(ctx: *Context) !bool {
     var arena: std.heap.ArenaAllocator = .init(ctx.allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
+    const line_height = ctx.font_face.*.size.*.metrics.height >> 6;
 
     var pen: struct { x: i64, y: i64 } = .{
-        .x = 20,
-        .y = 20 + (ctx.font_face.*.size.*.metrics.ascender >> 6)
+        .x = 0,
+        .y = 0 + (ctx.font_face.*.size.*.metrics.ascender >> 6)
     };
     try sdl_check(sdl.SetRenderDrawColor(ctx.renderer, 0, 0, 0, 255));
     try sdl_check(sdl.RenderClear(ctx.renderer));
 
-    for (text) |line| {
-        defer pen.x = 20;
-        defer pen.y += ctx.font_face.*.size.*.metrics.height >> 6;
+    const line_fmt = "This is line {d}";
+    var buf: [16]u8 = undefined;
+    var height: i32 = undefined;
+    try sdl_check(sdl.GetWindowSize(ctx.window, null, &height));
+
+    const line_amount: usize = @ceil(
+        @as(f32, @floatFromInt(height)) / @as(f32, @floatFromInt(line_height))
+    );
+
+    for (0..line_amount) |i| {
+        const line = try std.fmt.bufPrint(&buf, line_fmt, .{i+1});
+        defer pen.x = 0;
+        defer pen.y += line_height;
         for (line) |ch| {
             try ft_check(ft.Load_Char(ctx.font_face, ch, ft.LOAD_RENDER));
             const slot: ft.GlyphSlot = ctx.font_face.*.glyph;
