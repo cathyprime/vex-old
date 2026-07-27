@@ -9,7 +9,6 @@ A text editor written in [zig](https://ziglang.org/), built using [SDL3](https:/
 ## Requirements
 
 - A [zig](https://codeberg.org/ziglang/zig) compiler (`zig`)
-- Vulkan development libraries available
 
 ## License
 
